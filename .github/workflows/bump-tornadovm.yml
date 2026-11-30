@@ -1,0 +1,116 @@
+name: Bump TornadoVM
+
+# Looks for a newer TornadoVM release on Maven Central every day. Once every artifact the plugin
+# downloads has it, in both the -jdk21 and the -jdk22plus build, it checks that they resolve,
+# tests and builds the plugin with it, and opens a pull request that makes the plugin download it.
+on:
+  schedule:
+    - cron: '23 5 * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Find the release and build with it, but push nothing and open no pull request
+        type: boolean
+        default: true
+      pretend_current:
+        description: To test the workflow, act as if the plugin downloaded this older release (e.g. 8.1.0); needs a dry run
+        type: string
+        default: ''
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: bump-tornadovm
+  cancel-in-progress: false
+
+jobs:
+  bump:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Test the bump script
+        run: python3 -m unittest discover -s .github/scripts -p 'test_*.py'
+
+      - name: Look for a newer TornadoVM on Maven Central
+        id: bump
+        env:
+          PRETEND: ${{ inputs.pretend_current }}
+        run: |
+          if [ -n "$PRETEND" ] && [ "${{ inputs.dry_run }}" != true ]; then
+            echo "::error::pretend_current is only for testing: run it as a dry run"
+            exit 1
+          fi
+          python3 .github/scripts/bump_tornadovm.py --github-output "$GITHUB_OUTPUT" ${PRETEND:+--pretend-current "$PRETEND"}
+
+      # A branch for the release means a pull request for it was opened already (and may have
+      # been closed on purpose); a new one is opened only for a later release
+      - name: Skip a release that has a branch already
+        id: branch
+        if: steps.bump.outputs.bumped == 'true'
+        env:
+          BRANCH: bot/tornadovm-${{ steps.bump.outputs.latest }}
+        run: |
+          echo "name=$BRANCH" >> "$GITHUB_OUTPUT"
+          if git ls-remote --exit-code --heads origin "$BRANCH" > /dev/null; then
+            echo "::notice::$BRANCH exists already; delete it to open a new pull request for this release"
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-java@v6
+        if: steps.branch.outputs.exists == 'false'
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v6
+        if: steps.branch.outputs.exists == 'false'
+
+      - name: Check that the release resolves from Maven Central
+        if: steps.branch.outputs.exists == 'false'
+        env:
+          LATEST: ${{ steps.bump.outputs.latest }}
+        run: |
+          for variant in jdk21 jdk22plus; do
+            for artifact in tornado-runtime tornado-matrices tornado-drivers-opencl tornado-drivers-cuda tornado-drivers-metal; do
+              mvn --batch-mode --quiet dependency:get -Dtransitive=true \
+                -Dartifact="io.github.beehive-lab:$artifact:$LATEST-$variant"
+            done
+          done
+
+      - name: Test and build the plugin
+        if: steps.branch.outputs.exists == 'false'
+        run: ./gradlew test buildPlugin
+
+      - name: Show the change
+        if: steps.branch.outputs.exists == 'false'
+        run: git diff
+
+      - name: Open a pull request
+        if: steps.branch.outputs.exists == 'false' && inputs.dry_run != true && !inputs.pretend_current
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CURRENT: ${{ steps.bump.outputs.current }}
+          LATEST: ${{ steps.bump.outputs.latest }}
+          BRANCH: ${{ steps.branch.outputs.name }}
+          BASE: ${{ github.ref_name }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898583+github-actions[bot]@users.noreply.github.com'
+          git switch --create "$BRANCH"
+          git commit --all --message "[deps] Bump TornadoVM from $CURRENT to $LATEST"
+          git push origin "$BRANCH"
+          gh pr create --base "$BASE" --head "$BRANCH" \
+            --title "[deps] Bump TornadoVM from $CURRENT to $LATEST" \
+            --body "TornadoVM $LATEST is on Maven Central, in the -jdk21 and the -jdk22plus build of every artifact the plugin downloads. This makes the plugin download it instead of $CURRENT: \`MavenTornado.RELEASE\`, the README and the plugin description.
+
+          The workflow checked that the artifacts resolve, and ran the tests and \`buildPlugin\`. It has no GPU, so it ran no kernel. Before merging:
+          - Run dynamic inspection or Tornadify on a kernel (\`./gradlew runIde\`).
+          - Read the [TornadoVM release notes](https://github.com/beehive-lab/TornadoVM/releases) for changes the plugin must follow.
+          - Add a change note to \`plugin.xml\` for the next plugin release.
+
+          Pull requests opened by this workflow do not start the Build workflow; push a commit, or close and reopen the pull request, to run it."

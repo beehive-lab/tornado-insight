@@ -60,6 +60,7 @@ import uk.ac.manchester.beehive.tornado.plugins.dynamic.KernelVerifier;
 import uk.ac.manchester.beehive.tornado.plugins.dynamic.harness.VerificationHarnessGenerator;
 import uk.ac.manchester.beehive.tornado.plugins.dynamic.harness.VerificationModel;
 import uk.ac.manchester.beehive.tornado.plugins.dynamic.run.TornadoToolchain;
+import uk.ac.manchester.beehive.tornado.plugins.sdk.MavenTornado;
 import uk.ac.manchester.beehive.tornado.plugins.kernel.TornadoKernels;
 import uk.ac.manchester.beehive.tornado.plugins.settings.AiProviders;
 import uk.ac.manchester.beehive.tornado.plugins.settings.AiSettingState;
@@ -108,7 +109,7 @@ public final class ConversionLauncher {
     }
 
     /** The release of the {@code tornado-api} Maven artifact that the missing-API message suggests. */
-    static final String TORNADO_API_RELEASE = "8.1.0";
+    static final String TORNADO_API_RELEASE = MavenTornado.RELEASE;
 
     /**
      * What to add when the TornadoVM API is missing from {@code element}'s module (a method, or

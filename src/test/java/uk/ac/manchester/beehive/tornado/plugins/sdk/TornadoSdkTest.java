@@ -107,8 +107,18 @@ public class TornadoSdkTest {
         Path jars = home.resolve("share/java/tornado");
         assertEquals(jars.resolve("tornado-api-7.3.1.jar").toString(), sdk.apiJar());
         assertEquals(jars.resolve("tornado-matrices-7.3.1.jar").toString(), sdk.matricesJar());
-        assertEquals(jars.resolve("tornado-unittests-7.3.1.jar").toString(), sdk.unitTestsJar());
         assertNull(sdk.findJar("tornado-cublas"));
+    }
+
+    @Test
+    public void anSdkWithoutTheApiJarIsBrokenAndNotUsed() throws IOException {
+        assertFalse(TornadoSdk.forHome(home.toString(), false).isBroken());
+        assertTrue(TornadoSdk.forHome(home.toString(), false).isUsed());
+        assertFalse(TornadoSdk.forHome(null, false).isBroken());
+        assertFalse(TornadoSdk.forHome(null, false).isUsed());
+        TornadoSdk broken = TornadoSdk.forHome(temp.newFolder("not-an-sdk").toString(), false);
+        assertTrue(broken.isBroken());
+        assertFalse(broken.isUsed());
     }
 
     @Test

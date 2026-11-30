@@ -203,12 +203,18 @@ public final class KernelVerifier {
     }
 
     /**
-     * Checks the project JDK against TornadoVM's JDK contract, as dynamic inspection does, then
-     * asks {@code tornado --devices} for the default device. A problem here is the machine's, not
-     * a kernel's: without this, every kernel would fail to run and go back to the model. A probe
-     * without a problem is kept until TornadoVM or the JDK changes.
+     * Gets TornadoVM ready (see {@link TornadoToolchain#prepare}) and checks the project JDK
+     * against its JDK contract, as dynamic inspection does, then asks it for the default device.
+     * A problem here is the machine's, not a kernel's: without this, every kernel would fail to
+     * run and go back to the model. A probe without a problem is kept until TornadoVM or the JDK
+     * changes.
      */
     public static @NotNull Probe probe(@NotNull TornadoToolchain toolchain, @NotNull ProgressIndicator indicator) {
+        // Before the cached probe, which is for any toolchain of the same TornadoVM: this one must be prepared too
+        String unavailable = toolchain.prepare(indicator);
+        if (unavailable != null) {
+            return new Probe(unavailable, null);
+        }
         List<Object> key = probeKey(toolchain);
         CachedProbe cached = lastProbe;
         if (cached != null && cached.key().equals(key)) {
@@ -221,8 +227,12 @@ public final class KernelVerifier {
         return probe;
     }
 
-    // What a probe depends on: TornadoVM, its API jar's time, which changes when it is rebuilt, and the JDK
+    // What a probe depends on: TornadoVM (for an SDK, its API jar's time too, which changes when it is
+    // rebuilt) and the JDK
     private static List<Object> probeKey(TornadoToolchain toolchain) {
+        if (toolchain.sdk() == null) {
+            return Arrays.asList(toolchain.describe(), toolchain.prepared(), toolchain.jdkHome(), toolchain.jdkFeature());
+        }
         String apiJar = toolchain.sdk().apiJar();
         return Arrays.asList(toolchain.sdk().homeValue(), apiJar, apiJar == null ? 0L : new File(apiJar).lastModified(),
                 toolchain.jdkHome(), toolchain.jdkFeature());
@@ -242,11 +252,11 @@ public final class KernelVerifier {
             ProcessOutput output = Processes.run(toolchain.runner(workDir).deviceCheckCommand(), indicator,
                     TornadoRunner.PROBE_TIMEOUT_MS);
             if (output.isTimeout()) {
-                return new Probe("`tornado --device` did not finish within "
+                return new Probe("Listing TornadoVM's devices did not finish within "
                         + Processes.describeTimeout(TornadoRunner.PROBE_TIMEOUT_MS), null);
             }
             if (output.getExitCode() != 0) {
-                return new Probe("`tornado --device` failed (exit code " + output.getExitCode() + "): "
+                return new Probe("Listing TornadoVM's devices failed (exit code " + output.getExitCode() + "): "
                         + limit(lastLines(output.getStderr().isBlank() ? output.getStdout() : output.getStderr())), null);
             }
             return new Probe(null, defaultDevice(output.getStdout()));
@@ -260,7 +270,7 @@ public final class KernelVerifier {
         }
     }
 
-    /** The default device in the output of {@code tornado --devices}, or {@code null}. */
+    /** The default device in the output of {@code tornado --devices} (or its device query), or {@code null}. */
     static @Nullable Device defaultDevice(@NotNull String devices) {
         List<String> lines = ANSI.matcher(devices).replaceAll("").lines().toList();
         for (int i = 0; i < lines.size() - 1; i++) {
@@ -272,22 +282,19 @@ public final class KernelVerifier {
         return null;
     }
 
-    /** Checks that the project JDK and TornadoVM can run kernels. */
+    /**
+     * Checks that the project JDK and TornadoVM can run kernels, as far as it can tell without
+     * running anything: TornadoVM comes from Maven Central, unless {@code TORNADOVM_HOME} is set
+     * to an SDK (see {@link TornadoToolchain#forProject}). Called on any thread.
+     */
     public static @NotNull EnvironmentCheck environment(@NotNull Project project) {
-        TornadoSdk sdk = TornadoSdk.getInstance();
-        if (!sdk.isConfigured()) {
-            return new EnvironmentCheck(null, "TORNADOVM_HOME is not set");
-        }
-        if (sdk.apiJar() == null) {
-            return new EnvironmentCheck(null, "tornado-api.jar is missing from " + sdk.homeValue());
-        }
         Sdk projectSdk = ProjectRootManager.getInstance(project).getProjectSdk();
         JavaSdkVersion version = projectSdk == null ? null : JavaSdkVersion.fromVersionString(projectSdk.getVersionString());
         if (projectSdk == null || projectSdk.getHomePath() == null || version == null
                 || version.compareTo(JavaSdkVersion.JDK_21) < 0) {
             return new EnvironmentCheck(null, "the project JDK must be JDK 21 or later");
         }
-        return new EnvironmentCheck(new TornadoToolchain(sdk, projectSdk.getHomePath(),
+        return new EnvironmentCheck(TornadoToolchain.forProject(project, projectSdk.getHomePath(),
                 version.getMaxLanguageLevel().toJavaVersion().feature), null);
     }
 
@@ -320,14 +327,15 @@ public final class KernelVerifier {
     /**
      * {@code text} with the machine's directories named instead of spelled out, since the details
      * go to the model: the work directory, TORNADOVM_HOME, the JDK and the user's home (which
-     * holds the user's name).
+     * holds the user's name, and the local Maven repository with TornadoVM from Maven Central).
      */
     static @NotNull String withoutPaths(@NotNull String text, @NotNull TornadoToolchain toolchain, @Nullable Path workDir,
                                         @Nullable String userHome) {
         String result = text;
         String[][] names = {
                 {workDir == null ? null : workDir.toString(), "<work>"},
-                {toolchain.sdk().home() == null ? null : toolchain.sdk().home().toString(), "$TORNADOVM_HOME"},
+                {toolchain.sdk() == null || toolchain.sdk().home() == null ? null : toolchain.sdk().home().toString(),
+                        "$TORNADOVM_HOME"},
                 {toolchain.jdkHome(), "$JAVA_HOME"},
                 {userHome, "~"}};
         // In this order: the others may be under the user's home

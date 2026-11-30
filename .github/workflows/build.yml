@@ -17,6 +17,8 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v6
+      - name: Test the TornadoVM bump script
+        run: python3 -m unittest discover -s .github/scripts -p 'test_*.py'
       - name: Test and build the plugin
         run: ./gradlew test buildPlugin
       - name: Upload the plugin

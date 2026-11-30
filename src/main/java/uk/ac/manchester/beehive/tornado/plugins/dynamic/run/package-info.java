@@ -20,9 +20,11 @@
  * https://doi.org/10.1145/3759426.3760984), stages 2 to 4: the external processes.
  * <p>
  * {@link JavacRunner} compiles the harnesses, {@link JarPacker} packs each into a jar and
- * {@link TornadoRunner} runs it with the {@code tornado} launcher; {@link Processes} runs the
- * child processes. {@link TornadoToolchain} puts them together for an SDK and the project JDK, and
- * checks the JDK against the SDK's contract; AI-assisted transformation verifies its kernels with it too.
+ * {@link TornadoRunner} runs it on TornadoVM: with {@code java} for TornadoVM from Maven Central, or
+ * with the {@code tornado} launcher of an SDK; {@link Processes} runs the child processes.
+ * {@link TornadoToolchain} puts them together for TornadoVM and the project JDK, downloads TornadoVM
+ * when needed, and checks the JDK against its contract; AI-assisted transformation verifies its
+ * kernels with it too.
  * </p>
  */
 package uk.ac.manchester.beehive.tornado.plugins.dynamic.run;

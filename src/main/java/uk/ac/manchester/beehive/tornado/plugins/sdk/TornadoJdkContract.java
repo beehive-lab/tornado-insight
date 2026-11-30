@@ -34,12 +34,18 @@ import java.util.regex.Pattern;
  * {@code vendorsGraal} is set for TornadoVM &ge; 6.0.0, which bundles its own
  * Graal compiler and JVMCI as application modules &mdash; incompatible with a
  * GraalVM JDK that already ships those modules (see {@link #isGraalVmRelease}).
+ * {@code source} says where the contract comes from, e.g. {@code etc/tornado.jdk}.
  * <p>
  * The parsers here work on file contents and process output only; reading the
  * files and running {@code tornado --version} is left to the caller.
  * </p>
  */
-public record TornadoJdkContract(int floor, boolean pinned, boolean vendorsGraal) {
+public record TornadoJdkContract(int floor, boolean pinned, boolean vendorsGraal, @NotNull String source) {
+
+    /** A contract read from an SDK: from {@code etc/tornado.jdk} if it vendors Graal, else from {@code tornado --version}. */
+    public TornadoJdkContract(int floor, boolean pinned, boolean vendorsGraal) {
+        this(floor, pinned, vendorsGraal, vendorsGraal ? "etc/tornado.jdk" : "tornado --version");
+    }
 
     // TornadoVM >= 6.0.0 records its JDK compatibility contract in
     // $TORNADOVM_HOME/etc/tornado.jdk, written when the SDK was compiled:
@@ -69,10 +75,6 @@ public record TornadoJdkContract(int floor, boolean pinned, boolean vendorsGraal
         return pinned
                 ? "JDK " + floor + " exactly (this build has preview features enabled)"
                 : "JDK " + floor + " or newer";
-    }
-
-    public @NotNull String source() {
-        return vendorsGraal ? "etc/tornado.jdk" : "tornado --version";
     }
 
     /**

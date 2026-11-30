@@ -49,14 +49,14 @@ public final class TornadoNotifications {
     }
 
     /**
-     * Creates (but does not show) the "TORNADOVM_HOME is not set" notification, with an
-     * action that opens the TornadoVM downloads page. Notification content cannot carry
-     * clickable links without the deprecated listener API, so the page is opened from
-     * the action instead.
+     * Creates (but does not show) the notification that {@code TORNADOVM_HOME} is set to
+     * {@code homeValue}, which is not a TornadoVM SDK, with an action that opens the TornadoVM
+     * downloads page. Notification content cannot carry clickable links without the deprecated
+     * listener API, so the page is opened from the action instead.
      */
-    public static @NotNull Notification sdkNotConfigured(@NotNull NotificationType type) {
-        Notification notification = create(MessageBundle.message("notification.sdkNotConfigured.title"),
-                MessageBundle.message("notification.sdkNotConfigured.content"), type);
+    public static @NotNull Notification sdkBroken(@NotNull String homeValue, @NotNull NotificationType type) {
+        Notification notification = create(MessageBundle.message("notification.sdkBroken.title"),
+                MessageBundle.message("notification.sdkBroken.content", homeValue), type);
         notification.addAction(NotificationAction.createSimpleExpiring(
                 MessageBundle.message("notification.action.installationInstructions"),
                 () -> BrowserUtil.browse(DOWNLOADS_URL)));

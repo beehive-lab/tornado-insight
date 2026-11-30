@@ -51,7 +51,7 @@ Some problems have a quick fix. Press **Alt+Enter** on:
 Some problems only show up when TornadoVM compiles and runs a kernel. Open the **TornadoVM** tool
 window, select one or more of the listed kernels, and click **Run**. TornadoInsight generates a small
 test program around each kernel (with test data sized by *Max array size*), compiles it, and runs it
-on your TornadoVM installation. The **TornadoInsight Console** shows whether the kernel ran and the
+on TornadoVM, which TornadoInsight downloads from Maven Central the first time (see [TornadoVM](#tornadovm)). The **TornadoInsight Console** shows whether the kernel ran and the
 kernel code TornadoVM generated for it (e.g. OpenCL C), or the error it hit.
 
 The tool window lists only kernels that pass the static checks.
@@ -103,8 +103,8 @@ shown disabled, as **Tornadify (needs tornado-api)**, and its description says w
 <dependency>
   <groupId>io.github.beehive-lab</groupId>
   <artifactId>tornado-api</artifactId>
-  <!-- JDK 21: 8.1.0-jdk21; JDK 22 and newer: 8.1.0-jdk22plus -->
-  <version>8.1.0-jdk22plus</version>
+  <!-- JDK 21: 8.2.0-jdk21; JDK 22 and newer: 8.2.0-jdk22plus -->
+  <version>8.2.0-jdk22plus</version>
 </dependency>
 ```
 
@@ -155,7 +155,7 @@ and `TileContext`), `Math`, the primitive wrappers and your project's code, and 
 project methods it calls and the fields it uses are copied with it and held to the same rules, and
 its grid may use only its parameters and arithmetic. The model's code runs without your
 `ANTHROPIC_API_KEY` in its environment. Running is off by default; **Fastest (measured)**
-turns it on, since it times the kernels. The project JDK is checked against your TornadoVM SDK first,
+turns it on, since it times the kernels. TornadoVM is set up and the project JDK is checked against it first,
 as for dynamic inspection; if they do not fit, the kernels are shown as not run, and why.
 
 A diff then shows the result. You choose whether **Accept** adds the kernel beside the method, as
@@ -188,24 +188,41 @@ timings need the GPU to themselves: the others wait in the status bar.
 
 ### Requirements
 - IntelliJ IDEA 2023.1 or newer (or another JetBrains IDE with Java support)
-- A [TornadoVM](https://github.com/beehive-lab/TornadoVM) SDK 2.2.0 or newer, for dynamic inspection
-  and for running transformed kernels (TornadoVM 6.0.0 and newer need TornadoInsight 1.6.0 or newer;
-  the Tile API needs TornadoVM 7.0.0 or newer)
+- No TornadoVM installation: dynamic inspection and running transformed kernels use
+  [TornadoVM](https://github.com/beehive-lab/TornadoVM) 8.2.0 from Maven Central, which TornadoInsight
+  downloads the first time it needs it (see [TornadoVM](#tornadovm))
+- A device TornadoVM can use: on macOS, OpenCL and Metal come with the system; on Linux and Windows,
+  install the OpenCL or CUDA (NVIDIA) driver of your GPU. The Tile API needs an NVIDIA GPU (the CUDA
+  backend)
 - For AI-assisted transformation, a local server with the OpenAI chat API, or a Claude API key
-- A JDK 21 or newer as the project JDK, matching the requirement of your TornadoVM SDK; a standard
-  OpenJDK build, not a GraalVM one
+- A JDK 21 or newer as the project JDK. With a TornadoVM SDK instead of Maven Central, the JDK
+  that SDK requires, and a standard OpenJDK build, not a GraalVM one
 
 ### Install
 In *Settings | Plugins | Marketplace*, search for **TornadoInsight**, install it and restart the IDE.
 The plugin's page is [plugins.jetbrains.com/plugin/23309-tornadoinsight](https://plugins.jetbrains.com/plugin/23309-tornadoinsight).
 
-You can install TornadoVM with [SDKMAN!](https://sdkman.io) (`sdk install tornadovm`) or from
-[tornadovm.org/downloads](https://www.tornadovm.org/downloads).
+### TornadoVM
+TornadoInsight needs no TornadoVM installation. The first time dynamic inspection or Tornadify runs a
+kernel, it downloads TornadoVM 8.2.0 from Maven Central (`io.github.beehive-lab:tornado-runtime`,
+`tornado-matrices` and the drivers), in the build for the project JDK: `8.2.0-jdk21` for JDK 21,
+`8.2.0-jdk22plus` for JDK 22 and newer. The drivers call OpenCL, CUDA and Metal through
+`java.lang.foreign`, so these jars are all of TornadoVM. They go to your local Maven repository
+(`~/.m2/repository`) and are reused from there; they are fetched from the repositories in
+*Settings | Build, Execution, Deployment | Remote Jar Repositories*, so a mirror set there is used too.
+TornadoInsight then finds out which backends start on your machine (OpenCL and Metal on macOS, CUDA
+and OpenCL on Linux and Windows) and runs the kernels with the project JDK's `java`. The
+TornadoInsight Console says which TornadoVM ran them, and *Settings | Other Settings | TornadoInsight*
+which one will. TornadoVM keeps its settings in `~/.tornadovm`.
 
-### Point TornadoInsight at TornadoVM
-TornadoInsight finds TornadoVM through the `TORNADOVM_HOME` environment variable, which must be
-visible to the IDE process. IDEs started from a launcher, the Dock or JetBrains Toolbox do not read
-shell files such as `~/.bashrc`, so set it as follows (`which tornado` shows where your SDK is):
+#### Use a TornadoVM SDK instead
+To use an installed TornadoVM SDK instead, such as a local build, an older release or one with the
+HIP backend, set the `TORNADOVM_HOME` environment variable to it; unset it to go back to Maven
+Central. If it points at something that is not a TornadoVM SDK, TornadoInsight warns and uses Maven
+Central instead. You can install an SDK with [SDKMAN!](https://sdkman.io) (`sdk install tornadovm`) or from
+[tornadovm.org/downloads](https://www.tornadovm.org/downloads). The variable must be visible to the IDE
+process. IDEs started from a launcher, the Dock or JetBrains Toolbox do not read shell files such as
+`~/.bashrc`, so set it as follows (`which tornado` shows where your SDK is):
 
 - **Linux (systemd):** create `~/.config/environment.d/tornado.conf` containing
   `TORNADOVM_HOME=/absolute/path/to/tornado-sdk`, then log out and back in.

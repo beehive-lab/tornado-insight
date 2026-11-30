@@ -22,7 +22,6 @@ import com.intellij.openapi.actionSystem.AnAction;
 import com.intellij.openapi.actionSystem.AnActionEvent;
 import com.intellij.openapi.project.Project;
 import uk.ac.manchester.beehive.tornado.plugins.dynamic.DynamicInspectionPipeline;
-import uk.ac.manchester.beehive.tornado.plugins.sdk.TornadoSdk;
 import uk.ac.manchester.beehive.tornado.plugins.ui.toolwindow.EmptySelectionWarningDialog;
 import uk.ac.manchester.beehive.tornado.plugins.ui.toolwindow.DataKeys;
 import uk.ac.manchester.beehive.tornado.plugins.sync.TornadoTaskService.TaskEntry;
@@ -45,7 +44,7 @@ public class RunInspectionAction extends AnAction {
     @Override
     public void update(@NotNull AnActionEvent e) {
         final Project project = e.getProject();
-        e.getPresentation().setEnabled(project != null && TornadoSdk.getInstance().isConfigured());
+        e.getPresentation().setEnabled(project != null);
     }
 
     @Override
