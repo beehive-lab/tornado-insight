@@ -20,7 +20,7 @@
  * https://doi.org/10.1145/3759426.3760984).
  * <p>
  * Event listeners (§3.4.1): {@link TornadoSettingListener} is the configuration listener: on
- * project open it warns when {@code TORNADOVM_HOME} is not set; {@link ToolWindowOpen} and
+ * project open it warns when {@code TORNADOVM_HOME} is set but is not a TornadoVM SDK; {@link ToolWindowOpen} and
  * {@link EditorSwitch} react to the tool window being shown and to editor switches. They
  * publish on the message-bus topic {@link TornadoTaskRefreshListener}, to which the tool window
  * subscribes, together with the live-code-edit listener (PSI modification).

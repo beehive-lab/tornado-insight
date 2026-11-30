@@ -38,6 +38,8 @@ import java.nio.file.Path;
 import uk.ac.manchester.beehive.tornado.plugins.dynamic.run.JavacRunner;
 import uk.ac.manchester.beehive.tornado.plugins.dynamic.run.Processes;
 import uk.ac.manchester.beehive.tornado.plugins.dynamic.run.TornadoRunner;
+import uk.ac.manchester.beehive.tornado.plugins.dynamic.run.TornadoToolchain;
+import uk.ac.manchester.beehive.tornado.plugins.sdk.MavenTornado;
 import uk.ac.manchester.beehive.tornado.plugins.sdk.TornadoJdkContract;
 import uk.ac.manchester.beehive.tornado.plugins.settings.TornadoSettingConfiguration;
 import uk.ac.manchester.beehive.tornado.plugins.util.MessageBundle;
@@ -91,13 +93,14 @@ final class DynamicInspectionReporter {
         notifyError(MessageBundle.message("dynamic.error.jdkTooOld.title"), MessageBundle.message("dynamic.error.jdkTooOld.content", current), true);
     }
 
-    void sdkDetected(@Nullable String homeValue) {
-        console().showInfoMsg(MessageBundle.message("dynamic.info.infoTitle"),
-                MessageBundle.message("dynamic.info.sdkDetected", homeValue != null ? homeValue : MessageBundle.message("dynamic.info.sdkNotSet")));
+    void tornadoSource(@NotNull TornadoToolchain toolchain) {
+        console().showInfoMsg(MessageBundle.message("dynamic.info.infoTitle"), toolchain.sdk() != null
+                ? MessageBundle.message("dynamic.info.sdkDetected", toolchain.describe())
+                : MessageBundle.message("dynamic.info.mavenCentral", MavenTornado.version(toolchain.jdkFeature())));
     }
 
-    void sdkNotConfigured() {
-        Notifications.Bus.notify(TornadoNotifications.sdkNotConfigured(NotificationType.ERROR), project);
+    void tornadoUnavailable(@NotNull String problem) {
+        notifyError(MessageBundle.message("dynamic.error.tornadoUnavailable.title"), problem, false);
     }
 
     void invalidParameterSize(int size, int maxSize) {
@@ -118,10 +121,10 @@ final class DynamicInspectionReporter {
                 MessageBundle.message("dynamic.info.jdkRequirement", contract.requirement(), contract.source(), projectJdk));
     }
 
-    void incompatibleJdk(int projectJdk, @Nullable String sdkHome, @NotNull TornadoJdkContract contract) {
+    void incompatibleJdk(int projectJdk, @NotNull String tornado, @NotNull TornadoJdkContract contract) {
         notifyError(MessageBundle.message("dynamic.error.incompatibleJdk.title"),
                 MessageBundle.message("dynamic.error.incompatibleJdk.content",
-                        String.valueOf(projectJdk), String.valueOf(sdkHome), contract.requirement()),
+                        String.valueOf(projectJdk), tornado, contract.requirement()),
                 true);
     }
 

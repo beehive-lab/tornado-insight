@@ -26,6 +26,7 @@ import com.intellij.util.ui.FormBuilder;
 import com.intellij.ui.components.JBLabel;
 import com.intellij.util.ui.JBUI;
 import org.jetbrains.annotations.TestOnly;
+import uk.ac.manchester.beehive.tornado.plugins.sdk.MavenTornado;
 import uk.ac.manchester.beehive.tornado.plugins.sdk.TornadoSdk;
 import uk.ac.manchester.beehive.tornado.plugins.util.MessageBundle;
 
@@ -41,15 +42,20 @@ public class TornadoSettingsComponent {
     private final JBTextField myMaxArraySize = new JBTextField(4);
 
     public TornadoSettingsComponent() {
-        // Create warning banner if TORNADOVM_HOME is not set
+        // A warning banner if TORNADOVM_HOME is set but is not a TornadoVM SDK
         FormBuilder formBuilder = FormBuilder.createFormBuilder();
-        if (!TornadoSdk.getInstance().isConfigured()) {
-            JPanel warningPanel = createWarningPanel();
+        TornadoSdk sdk = TornadoSdk.getInstance();
+        if (sdk.isBroken()) {
+            JPanel warningPanel = createWarningPanel(String.valueOf(sdk.homeValue()));
             formBuilder.addComponent(warningPanel);
         }
 
+        String tornado = sdk.isConfigured() ? MessageBundle.message("ui.settings.tornado.sdk", sdk.homeValue())
+                : MessageBundle.message("ui.settings.tornado.maven", MavenTornado.RELEASE);
         JPanel dynamicInspectionPanel = FormBuilder.createFormBuilder().addLabeledComponent(new JBLabel(MessageBundle.message("ui.setting.label.size")), myMaxArraySize, 1)
                 .addLabeledComponent(new JBLabel(" "), new JLabel("<html><div style='width:400px; color:gray;'>" + MessageBundle.message("ui.settings.max.array.size", String.valueOf(TornadoSettingState.MAX_PARAMETER_SIZE - 1)) + "</div></html>"))
+                .addLabeledComponent(new JBLabel(MessageBundle.message("ui.settings.tornado.label")),
+                        new JLabel("<html><div style='width:400px;'>" + StringUtil.escapeXmlEntities(tornado) + "</div></html>"))
                 .getPanel();
 
         dynamicInspectionPanel.setBorder(IdeBorderFactory.createTitledBorder(MessageBundle.message("ui.settings.group.dynamic")));
@@ -57,7 +63,7 @@ public class TornadoSettingsComponent {
         myMainPanel = formBuilder.addComponent(dynamicInspectionPanel).addComponentFillVertically(new JPanel(), 0).getPanel();
     }
 
-    private JPanel createWarningPanel() {
+    private JPanel createWarningPanel(String homeValue) {
         JPanel warningPanel = new JPanel(new BorderLayout());
         warningPanel.setBorder(JBUI.Borders.empty(10));
 
@@ -70,7 +76,7 @@ public class TornadoSettingsComponent {
         JLabel titleLabel = new JLabel(MessageBundle.message("ui.settings.sdkMissing.title"));
         titleLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        JLabel instructionLabel = new JLabel(MessageBundle.message("ui.settings.sdkMissing.instruction"));
+        JLabel instructionLabel = new JLabel(MessageBundle.message("ui.settings.sdkMissing.instruction", homeValue));
         instructionLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         JPanel linkPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));

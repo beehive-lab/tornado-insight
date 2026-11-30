@@ -97,25 +97,35 @@ window for the method at the caret. Choose the Loop Parallel API, the Kernel API
 editor and the problems go back to the model; optionally, each kernel is run with TornadoVM and compared with the
 method. A diff shows the result before it is applied, as one undoable step. It is off until you set up a model, because
 it sends your code to it. The module needs the TornadoVM API on its classpath: add the Maven dependency
-<code>io.github.beehive-lab:tornado-api</code>, version <code>8.1.0-jdk21</code> for JDK 21 or
-<code>8.1.0-jdk22plus</code> for JDK 22 and newer. Until then the menu item is shown disabled.
+<code>io.github.beehive-lab:tornado-api</code>, version <code>8.2.0-jdk21</code> for JDK 21 or
+<code>8.2.0-jdk22plus</code> for JDK 22 and newer. Until then the menu item is shown disabled.
 
 <h2>Getting started</h2>
 <h3>Requirements</h3>
 <ul>
     <li>IntelliJ IDEA 2023.1 or newer</li>
-    <li>A <a href="https://github.com/beehive-lab/TornadoVM">TornadoVM</a> SDK 2.2.0 or newer, for dynamic inspection
-        (TornadoVM 6.0.0 and newer need TornadoInsight 1.6.0 or newer). Install it with
-        <a href="https://sdkman.io">SDKMAN!</a> (<code>sdk install tornadovm</code>) or from
-        <a href="https://www.tornadovm.org/downloads">tornadovm.org/downloads</a>.</li>
-    <li>A JDK 21 or newer as the project JDK, matching the requirement of your TornadoVM SDK; a standard OpenJDK build,
-        not a GraalVM one</li>
+    <li>No TornadoVM installation: dynamic inspection and running transformed kernels use
+        <a href="https://github.com/beehive-lab/TornadoVM">TornadoVM</a> 8.2.0 from Maven Central, which TornadoInsight
+        downloads the first time it needs it</li>
+    <li>A device TornadoVM can use: on macOS, OpenCL and Metal come with the system; on Linux and Windows, the OpenCL
+        or CUDA (NVIDIA) driver of your GPU</li>
+    <li>A JDK 21 or newer as the project JDK. With a TornadoVM SDK instead of Maven Central, the JDK that SDK requires,
+        and a standard OpenJDK build, not a GraalVM one</li>
     <li>For AI-assisted transformation, a local server with the OpenAI chat API (such as llama.cpp, vLLM, Ollama or
         LM Studio), or a Claude API key</li>
 </ul>
 
-<h3>Point TornadoInsight at TornadoVM</h3>
-TornadoInsight finds TornadoVM through the <b>TORNADOVM_HOME</b> environment variable, which must be visible to the IDE
+<h3>TornadoVM</h3>
+TornadoInsight needs no TornadoVM installation. The first time dynamic inspection or Tornadify runs a kernel, it downloads
+TornadoVM 8.2.0 from Maven Central, in the build for the project JDK (<code>8.2.0-jdk21</code> or
+<code>8.2.0-jdk22plus</code>), into your local Maven repository, from the repositories in
+<i>Settings | Build, Execution, Deployment | Remote Jar Repositories</i>. It then finds out which backends start on your
+machine (OpenCL and Metal on macOS, CUDA and OpenCL on Linux and Windows) and runs the kernels with the project JDK.
+<br><br>
+To use an installed TornadoVM SDK instead (a local build, an older release, or one with the HIP backend), set the
+<b>TORNADOVM_HOME</b> environment variable to it; unset it to go back to Maven Central. Install an SDK with
+<a href="https://sdkman.io">SDKMAN!</a> (<code>sdk install tornadovm</code>) or from
+<a href="https://www.tornadovm.org/downloads">tornadovm.org/downloads</a>. The variable must be visible to the IDE
 process. IDEs started from a launcher, the Dock or JetBrains Toolbox do not read shell files such as
 <code>~/.bashrc</code>, so set it as follows (<code>which tornado</code> shows where your SDK is):
 <ul>

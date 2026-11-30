@@ -127,11 +127,10 @@ public final class JavacRunner {
      * Returns the names of the required TornadoVM jars that are missing, in the
      * form used by the "TornadoVM JARs Not Found" message, or an empty string.
      */
-    public static @NotNull String missingJars(@Nullable String api, @Nullable String matrices, @Nullable String unitTests) {
+    public static @NotNull String missingJars(@Nullable String api, @Nullable String matrices) {
         String missing = "";
         if (api == null) missing += "tornado-api.jar ";
         if (matrices == null) missing += "tornado-matrices.jar ";
-        if (unitTests == null) missing += "tornado-unittests.jar ";
         return missing;
     }
 }

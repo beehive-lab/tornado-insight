@@ -30,16 +30,17 @@ import uk.ac.manchester.beehive.tornado.plugins.util.TornadoNotifications;
 import java.util.concurrent.CompletableFuture;
 
 /**
- * Initializes TornadoVM settings on project open.
- * Migrated from StartupActivity to ProjectActivity.
+ * Checks the TornadoVM configuration on project open: TornadoVM comes from Maven Central
+ * unless {@code TORNADOVM_HOME} is set, so it warns only when that variable is set to
+ * something that is not a TornadoVM SDK.
  */
 public class TornadoSettingListener implements ProjectActivity {
 
     @Override
     public @NotNull CompletableFuture<Void> execute(@NotNull Project project, @NotNull Continuation<? super kotlin.Unit> continuation) {
-        // Show warning notification when TORNADOVM_HOME is not set
-        if (!TornadoSdk.getInstance().isConfigured()) {
-            Notification notification = TornadoNotifications.sdkNotConfigured(NotificationType.WARNING);
+        TornadoSdk sdk = TornadoSdk.getInstance();
+        if (sdk.isBroken()) {
+            Notification notification = TornadoNotifications.sdkBroken(String.valueOf(sdk.homeValue()), NotificationType.WARNING);
             Notifications.Bus.notify(notification, project);
         }
 

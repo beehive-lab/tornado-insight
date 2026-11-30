@@ -41,7 +41,6 @@ import uk.ac.manchester.beehive.tornado.plugins.dynamic.run.JavacRunner;
 import uk.ac.manchester.beehive.tornado.plugins.dynamic.run.TornadoRunner;
 import uk.ac.manchester.beehive.tornado.plugins.dynamic.run.TornadoToolchain;
 import uk.ac.manchester.beehive.tornado.plugins.sdk.TornadoJdkContract;
-import uk.ac.manchester.beehive.tornado.plugins.sdk.TornadoSdk;
 import uk.ac.manchester.beehive.tornado.plugins.settings.TornadoSettingState;
 import uk.ac.manchester.beehive.tornado.plugins.util.MessageBundle;
 import uk.ac.manchester.beehive.tornado.plugins.sync.TornadoTaskService.TaskEntry;
@@ -55,9 +54,10 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Runs dynamic inspection for the selected tasks: checks the project JDK and the
- * TornadoVM installation, generates a test harness per task, compiles them with
- * {@code javac}, packs each into a jar and runs it with {@code tornado}.
+ * Runs dynamic inspection for the selected tasks: checks the project JDK and gets
+ * TornadoVM ready (from Maven Central, or the SDK of {@code TORNADOVM_HOME}), generates
+ * a test harness per task, compiles them with {@code javac}, packs each into a jar and
+ * runs it on TornadoVM.
  * <p>
  * {@link #start} does the quick checks on the UI thread and queues the rest as a
  * cancellable background task. The PSI is read once, in a non-blocking read action,
@@ -85,7 +85,6 @@ public final class DynamicInspectionPipeline {
 
     private final Project project;
     private final DynamicInspectionReporter reporter;
-    private final TornadoSdk sdk;
     private final ProjectJdk jdk;
     private final TornadoToolchain toolchain;
     private final List<TaskEntry> tasks;
@@ -96,13 +95,12 @@ public final class DynamicInspectionPipeline {
     private boolean completed;
     private boolean hasRuntimeErrors;
 
-    private DynamicInspectionPipeline(Project project, DynamicInspectionReporter reporter, TornadoSdk sdk, ProjectJdk jdk,
-                                      List<TaskEntry> tasks, int parameterSize, @Nullable DebugDump dump) {
+    private DynamicInspectionPipeline(Project project, DynamicInspectionReporter reporter, TornadoToolchain toolchain,
+                                      ProjectJdk jdk, List<TaskEntry> tasks, int parameterSize, @Nullable DebugDump dump) {
         this.project = project;
         this.reporter = reporter;
-        this.sdk = sdk;
         this.jdk = jdk;
-        this.toolchain = new TornadoToolchain(sdk, jdk.homePath(), jdk.feature());
+        this.toolchain = toolchain;
         this.tasks = List.copyOf(tasks);
         this.parameterSize = parameterSize;
         this.dump = dump;
@@ -121,14 +119,9 @@ public final class DynamicInspectionPipeline {
             return;
         }
 
-        // Validate TornadoVM SDK before starting
-        TornadoSdk sdk = TornadoSdk.getInstance();
-        reporter.sdkDetected(sdk.homeValue());
-        if (!sdk.isConfigured()) {
-            LOG.warn("TORNADOVM_HOME is not set or empty");
-            reporter.sdkNotConfigured();
-            return;
-        }
+        // TornadoVM from Maven Central, or the SDK of TORNADOVM_HOME; downloaded, if needed, in the background
+        TornadoToolchain toolchain = TornadoToolchain.forProject(project, jdk.homePath(), jdk.feature());
+        reporter.tornadoSource(toolchain);
 
         // Make sure the configured test-data size will produce a meaningful run
         if (!validateParameterSize(reporter)) {
@@ -138,7 +131,7 @@ public final class DynamicInspectionPipeline {
         TornadoSettingState settings = TornadoSettingState.getInstance();
         // The toggle is only shown in internal mode, so only honour it there
         DebugDump dump = settings.debugDumpEnabled && ApplicationManager.getApplication().isInternal() ? DebugDump.inTemporaryFolder() : null;
-        DynamicInspectionPipeline pipeline = new DynamicInspectionPipeline(project, reporter, sdk, jdk, tasks,
+        DynamicInspectionPipeline pipeline = new DynamicInspectionPipeline(project, reporter, toolchain, jdk, tasks,
                 settings.parameterSize, dump);
         new Task.Backgroundable(project, MessageBundle.message("dynamic.progress.title"), true) {
             @Override
@@ -199,6 +192,12 @@ public final class DynamicInspectionPipeline {
             indicator.setIndeterminate(true);
             indicator.setText(MessageBundle.message("dynamic.progress.checkInstallation"));
             if (!validateJdkCompatibility(indicator)) {
+                return;
+            }
+            String unavailable = toolchain.prepare(indicator);
+            if (unavailable != null) {
+                LOG.warn("TornadoVM is not available: " + unavailable);
+                reporter.tornadoUnavailable(unavailable);
                 return;
             }
 
@@ -301,8 +300,8 @@ public final class DynamicInspectionPipeline {
     }
 
     /**
-     * Cross-checks the JDK compatibility contract of the default TornadoVM SDK
-     * against the JDK currently configured for the project. Only the JDK feature
+     * Cross-checks the JDK compatibility contract of TornadoVM against the JDK
+     * currently configured for the project. Only the JDK feature
      * version is compared &mdash; vendor (Temurin, GraalVM, Oracle, Zulu, ...) is
      * intentionally ignored, since TornadoVM's compatibility is keyed on the
      * language/runtime version. Mismatches typically manifest as runtime errors
@@ -319,7 +318,7 @@ public final class DynamicInspectionPipeline {
 
         reporter.jdkRequirement(contract, describeProjectJdk(jdk));
         switch (check.fit()) {
-            case INCOMPATIBLE -> reporter.incompatibleJdk(jdk.feature(), sdk.homeValue(), contract);
+            case INCOMPATIBLE -> reporter.incompatibleJdk(jdk.feature(), toolchain.describe(), contract);
             case GRAALVM -> reporter.graalVmJdk(jdk.homePath(), contract);
             default -> {
                 return true;
@@ -386,10 +385,7 @@ public final class DynamicInspectionPipeline {
     private boolean compile(ProgressIndicator indicator, Path outputDir, List<String> javaFiles) {
         reporter.compiling();
 
-        String apiPath = sdk.apiJar();
-        String matricesPath = sdk.matricesJar();
-        String unitTestPath = sdk.unitTestsJar();
-        String missingJars = JavacRunner.missingJars(apiPath, matricesPath, unitTestPath);
+        String missingJars = toolchain.missingJars();
         if (!missingJars.isEmpty()) {
             reporter.missingJars(missingJars);
             return false;
@@ -460,7 +456,7 @@ public final class DynamicInspectionPipeline {
         ProcessOutput output;
         try {
             output = TornadoRunner.run(tornado.runCommand(jar), indicator, TornadoRunner.RUN_TIMEOUT_MS);
-        } catch (ExecutionException e) {
+        } catch (ExecutionException | IOException e) {
             LOG.warn("Could not run tornado on " + jar, e);
             reporter.runLaunchFailed(harness.displayName(), String.valueOf(e.getMessage()));
             return;

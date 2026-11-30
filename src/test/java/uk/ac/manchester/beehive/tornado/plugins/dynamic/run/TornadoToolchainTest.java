@@ -17,7 +17,7 @@
 
 package uk.ac.manchester.beehive.tornado.plugins.dynamic.run;
 
-import com.intellij.openapi.progress.EmptyProgressIndicator;
+import com.intellij.openapi.progress.util.ProgressIndicatorBase;
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
@@ -65,16 +65,16 @@ public class TornadoToolchainTest {
 
     @Test
     public void aStockJdkInTheContractRunsTheSdk() throws IOException {
-        TornadoToolchain toolchain = new TornadoToolchain(sdk, jdk("temurin-25", "JAVA_VERSION=\"25\"\n"), 25);
-        TornadoToolchain.JdkCheck check = toolchain.checkJdk(new EmptyProgressIndicator());
+        TornadoToolchain toolchain = TornadoToolchain.forSdk(sdk, jdk("temurin-25", "JAVA_VERSION=\"25\"\n"), 25);
+        TornadoToolchain.JdkCheck check = toolchain.checkJdk(new ProgressIndicatorBase());
         assertEquals(TornadoToolchain.JdkFit.OK, check.fit());
         assertNull(check.problem(toolchain));
     }
 
     @Test
     public void anOlderJdkIsRefusedWithTheRequirement() throws IOException {
-        TornadoToolchain toolchain = new TornadoToolchain(sdk, jdk("temurin-21", "JAVA_VERSION=\"21\"\n"), 21);
-        TornadoToolchain.JdkCheck check = toolchain.checkJdk(new EmptyProgressIndicator());
+        TornadoToolchain toolchain = TornadoToolchain.forSdk(sdk, jdk("temurin-21", "JAVA_VERSION=\"21\"\n"), 21);
+        TornadoToolchain.JdkCheck check = toolchain.checkJdk(new ProgressIndicatorBase());
         assertEquals(TornadoToolchain.JdkFit.INCOMPATIBLE, check.fit());
         assertEquals("TornadoVM at " + home + " needs JDK 22 or newer, and the project JDK is JDK 21",
                 check.problem(toolchain));
@@ -83,8 +83,8 @@ public class TornadoToolchainTest {
     @Test
     public void aGraalVmJdkIsRefused() throws IOException {
         String graal = jdk("graalvm-25", "JAVA_VERSION=\"25\"\nGRAALVM_VERSION=\"25.0.1\"\n");
-        TornadoToolchain toolchain = new TornadoToolchain(sdk, graal, 25);
-        TornadoToolchain.JdkCheck check = toolchain.checkJdk(new EmptyProgressIndicator());
+        TornadoToolchain toolchain = TornadoToolchain.forSdk(sdk, graal, 25);
+        TornadoToolchain.JdkCheck check = toolchain.checkJdk(new ProgressIndicatorBase());
         assertEquals(TornadoToolchain.JdkFit.GRAALVM, check.fit());
         assertTrue(check.problem(toolchain), check.problem(toolchain).startsWith("the project JDK at " + graal + " is a GraalVM build"));
     }
@@ -94,9 +94,53 @@ public class TornadoToolchainTest {
         Path jars = home.resolve("share/java/tornado");
         assertEquals(List.of(jars.resolve("tornado-api-7.3.1.jar").toString(),
                         jars.resolve("tornado-matrices-7.3.1.jar").toString(),
-                        jars.resolve("tornado-unittests-7.3.1.jar").toString(),
                         jars.resolve("tornado-annotation-7.3.1.jar").toString(),
-                        jars.resolve("tornado-mlx-7.3.1.jar").toString()),
-                new TornadoToolchain(sdk, null, 25).classpath());
+                        jars.resolve("tornado-mlx-7.3.1.jar").toString(),
+                        jars.resolve("tornado-unittests-7.3.1.jar").toString()),
+                TornadoToolchain.forSdk(sdk, null, 25).classpath());
+        assertEquals("", TornadoToolchain.forSdk(sdk, null, 25).missingJars());
+    }
+
+    @Test
+    public void fromMavenCentralTheVariantForTheJdkIsUsed() throws IOException {
+        TornadoToolchain.Prepared prepared = new TornadoToolchain.Prepared(List.of("/m2/tornado-api.jar", "/m2/tornado-runtime.jar"),
+                List.of("opencl"));
+        TornadoToolchain jdk25 = TornadoToolchain.forMaven(prepared, jdk("temurin-25", "JAVA_VERSION=\"25\"\n"), 25, false);
+        TornadoToolchain.JdkCheck check = jdk25.checkJdk(new ProgressIndicatorBase());
+        assertEquals(TornadoToolchain.JdkFit.OK, check.fit());
+        assertEquals("JDK 22 or newer", check.contract().requirement());
+        assertEquals("the 8.2.0-jdk22plus artifacts on Maven Central", check.contract().source());
+        assertEquals("Maven Central (8.2.0-jdk22plus)", jdk25.describe());
+        assertNull(jdk25.sdk());
+        // Prepared already: nothing to download
+        assertNull(jdk25.prepare(new ProgressIndicatorBase()));
+        assertEquals(prepared.jars(), jdk25.classpath());
+        assertEquals("", jdk25.missingJars());
+
+        TornadoToolchain jdk21 = TornadoToolchain.forMaven(prepared, jdk("temurin-21", "JAVA_VERSION=\"21\"\n"), 21, false);
+        assertEquals("JDK 21 exactly (this build has preview features enabled)",
+                jdk21.checkJdk(new ProgressIndicatorBase()).contract().requirement());
+        assertEquals("Maven Central (8.2.0-jdk21)", jdk21.describe());
+    }
+
+    @Test
+    public void aGraalVmJdkRunsTornadoVmFromMavenCentral() throws IOException {
+        // Its compiler is TornadoVM's own, not a Graal that would clash with the JDK's
+        String graal = jdk("graalvm-25", "JAVA_VERSION=\"25\"\nGRAALVM_VERSION=\"25.0.1\"\n");
+        TornadoToolchain toolchain = TornadoToolchain.forMaven(new TornadoToolchain.Prepared(List.of(), List.of("opencl")), graal, 25, false);
+        assertEquals(TornadoToolchain.JdkFit.OK, toolchain.checkJdk(new ProgressIndicatorBase()).fit());
+    }
+
+    @Test
+    public void theCauseOfAFailedBackendIsItsLastCausedBy() {
+        // TornadoDeviceQuery with the CUDA backend on a machine without the NVIDIA driver
+        String stderr = "Exception in thread \"main\" java.lang.ExceptionInInitializerError\n"
+                + "\tat uk.ac.manchester.tornado.drivers.cuda.CUDABackendImpl.<init>(CUDABackendImpl.java:60)\n"
+                + "Caused by: uk.ac.manchester.tornado.api.exceptions.TornadoRuntimeException: [ERROR] CUDA driver library (libcuda) not found\n"
+                + "\tat uk.ac.manchester.tornado.drivers.cuda.CUDADriver.<clinit>(CUDADriver.java:74)\n"
+                + "\t... 8 more\n";
+        assertEquals("[ERROR] CUDA driver library (libcuda) not found", TornadoToolchain.cause(stderr));
+        assertEquals("Error: Could not find or load main class X", TornadoToolchain.cause("\nError: Could not find or load main class X\n"));
+        assertEquals("it failed", TornadoToolchain.cause(""));
     }
 }

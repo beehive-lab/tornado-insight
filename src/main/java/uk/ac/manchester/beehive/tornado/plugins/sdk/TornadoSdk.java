@@ -41,7 +41,9 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The default TornadoVM SDK, i.e. the one {@code TORNADOVM_HOME} points at.
+ * The TornadoVM SDK that {@code TORNADOVM_HOME} points at, if it is set. It is optional:
+ * without it, TornadoVM comes from Maven Central (see {@link MavenTornado}); with it, the
+ * SDK is used instead, e.g. a local build of TornadoVM.
  * <p>
  * The environment variable is read once, when the service is created. A relative
  * value is resolved against the user's home directory. The service locates the
@@ -60,7 +62,7 @@ public final class TornadoSdk {
      * Environment variables that hold credentials (the Claude API key, see
      * {@code AiCredentials.CLAUDE_KEY_VARIABLE}), kept from the processes the plugin starts.
      */
-    static final List<String> SECRET_VARIABLES = List.of("ANTHROPIC_API_KEY");
+    public static final List<String> SECRET_VARIABLES = List.of("ANTHROPIC_API_KEY");
 
     private static final String[] JAR_DIRECTORY = {"share", "java", "tornado"};
 
@@ -109,6 +111,25 @@ public final class TornadoSdk {
      */
     public boolean isConfigured() {
         return homeValue != null;
+    }
+
+    /**
+     * Returns whether {@code TORNADOVM_HOME} is set but is not a TornadoVM SDK: it has no
+     * {@code tornado-api} jar in {@code share/java/tornado}.
+     */
+    public boolean isBroken() {
+        return homeValue != null && apiJar() == null;
+    }
+
+    /**
+     * The environment for a process that runs project code: the user's console environment
+     * without {@link #SECRET_VARIABLES}. The launcher runs project code and, to verify a
+     * transformation, the model's: neither gets the API keys.
+     */
+    public static @NotNull Map<String, String> childEnvironment() {
+        Map<String, String> environment = new HashMap<>(EnvironmentUtil.getEnvironmentMap());
+        SECRET_VARIABLES.forEach(environment::remove);
+        return environment;
     }
 
     /**
@@ -194,10 +215,6 @@ public final class TornadoSdk {
         return findJar("tornado-matrices");
     }
 
-    public @Nullable String unitTestsJar() {
-        return findJar("tornado-unittests");
-    }
-
     /**
      * Creates a command line for the {@code tornado} launcher with the
      * environment of {@link #configureEnvironment}, and the user's console
@@ -205,12 +222,9 @@ public final class TornadoSdk {
      */
     public @NotNull GeneralCommandLine launcherCommand(@Nullable String javaHome, @NotNull String... args) {
         GeneralCommandLine commandLine = new GeneralCommandLine();
-        // The launcher runs project code and, to verify a transformation, the model's: neither gets the
-        // API keys. The parent environment is added when the process starts, so it is copied here instead
+        // The parent environment is added when the process starts, so it is copied here instead
         commandLine.withParentEnvironmentType(GeneralCommandLine.ParentEnvironmentType.NONE);
-        Map<String, String> environment = new HashMap<>(EnvironmentUtil.getEnvironmentMap());
-        SECRET_VARIABLES.forEach(environment::remove);
-        commandLine.withEnvironment(environment);
+        commandLine.withEnvironment(childEnvironment());
         commandLine.setExePath(launcherPath());
         configureEnvironment(commandLine, javaHome);
         commandLine.addParameters(args);

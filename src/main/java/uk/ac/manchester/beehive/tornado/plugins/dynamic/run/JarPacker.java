@@ -29,11 +29,12 @@ import java.util.Collections;
 import java.util.List;
 import java.util.jar.Attributes;
 import java.util.jar.JarEntry;
+import java.util.jar.JarFile;
 import java.util.jar.JarOutputStream;
 import java.util.jar.Manifest;
 
 /**
- * Packs a compiled harness into an executable jar for {@code tornado -jar}.
+ * Packs a compiled harness into an executable jar, which TornadoVM runs.
  */
 public final class JarPacker {
 
@@ -81,6 +82,22 @@ public final class JarPacker {
                 Files.copy(classFile, jar);
                 jar.closeEntry();
             }
+        }
+    }
+
+    /**
+     * The main class that the manifest of {@code jarFile} names.
+     *
+     * @throws IOException if the jar cannot be read or names no main class
+     */
+    public static @NotNull String mainClass(@NotNull Path jarFile) throws IOException {
+        try (JarFile jar = new JarFile(jarFile.toFile())) {
+            Manifest manifest = jar.getManifest();
+            String mainClass = manifest == null ? null : manifest.getMainAttributes().getValue(Attributes.Name.MAIN_CLASS);
+            if (mainClass == null || mainClass.isBlank()) {
+                throw new IOException(jarFile + " names no main class");
+            }
+            return mainClass;
         }
     }
 }

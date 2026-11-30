@@ -270,7 +270,7 @@ public class KernelVerifierTest {
 
     @Test
     public void theModelIsNotToldTheMachinesDirectories() {
-        TornadoToolchain toolchain = new TornadoToolchain(TornadoSdk.forHome("/home/ana/sdks/tornadovm-7.3.1", false),
+        TornadoToolchain toolchain = TornadoToolchain.forSdk(TornadoSdk.forHome("/home/ana/sdks/tornadovm-7.3.1", false),
                 "/home/ana/.jdks/temurin-25", 25);
         String output = "Exception in /tmp/tornado-insight-verify123/run: cannot load "
                 + "/home/ana/sdks/tornadovm-7.3.1/lib/libtornado-ptx.so with /home/ana/.jdks/temurin-25/bin/java "
@@ -278,5 +278,14 @@ public class KernelVerifierTest {
         assertEquals("Exception in <work>/run: cannot load $TORNADOVM_HOME/lib/libtornado-ptx.so with "
                         + "$JAVA_HOME/bin/java for ~/project/Saxpy.java",
                 KernelVerifier.withoutPaths(output, toolchain, Path.of("/tmp/tornado-insight-verify123"), "/home/ana"));
+    }
+
+    @Test
+    public void fromMavenCentralTheLocalRepositoryIsUnderTheHome() {
+        TornadoToolchain toolchain = TornadoToolchain.forMaven(new TornadoToolchain.Prepared(List.of(), List.of("opencl")),
+                "/home/ana/.jdks/temurin-25", 25, false);
+        String output = "at /home/ana/.m2/repository/io/github/beehive-lab/tornado-runtime/8.2.0-jdk22plus/x.jar";
+        assertEquals("at ~/.m2/repository/io/github/beehive-lab/tornado-runtime/8.2.0-jdk22plus/x.jar",
+                KernelVerifier.withoutPaths(output, toolchain, null, "/home/ana"));
     }
 }
