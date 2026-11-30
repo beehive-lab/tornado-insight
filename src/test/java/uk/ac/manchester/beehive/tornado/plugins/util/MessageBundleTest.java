@@ -42,7 +42,8 @@ public class MessageBundleTest extends BasePlatformTestCase {
         assertEquals("TornadoVM is not properly installed or configured.\n\nError: boom",
                 MessageBundle.message("dynamic.error.tornadoLaunch", "boom"));
         assertTrue(MessageBundle.message("notification.sdkBroken.content", "/opt/x")
-                .startsWith("<html>TORNADOVM_HOME is set to /opt/x, which has no TornadoVM jars in share/java/tornado.<br><br>Unset it"));
+                .startsWith("<html>TORNADOVM_HOME is set to /opt/x, which has no TornadoVM jars in share/java/tornado, "
+                        + "so TornadoVM comes from Maven Central instead.<br><br>To use an SDK"));
         assertEquals("TornadoVM 8.2.0-jdk22plus could not be downloaded from Maven Central (offline). Check the network "
                         + "connection and the repositories in Settings | Build, Execution, Deployment | Remote Jar "
                         + "Repositories, or set TORNADOVM_HOME to a TornadoVM SDK",

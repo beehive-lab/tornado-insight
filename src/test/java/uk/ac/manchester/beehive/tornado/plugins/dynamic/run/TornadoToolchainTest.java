@@ -133,6 +133,17 @@ public class TornadoToolchainTest {
     }
 
     @Test
+    public void tornadoVmComesFromTheSdkOnlyWhenTornadovmHomeIsAnSdk() throws IOException {
+        assertEquals(sdk, TornadoToolchain.forProject(null, sdk, null, 25).sdk());
+        // Not set, or set to something else: Maven Central
+        assertNull(TornadoToolchain.forProject(null, TornadoSdk.forHome(null, false), null, 25).sdk());
+        TornadoToolchain fallback = TornadoToolchain.forProject(null,
+                TornadoSdk.forHome(temp.newFolder("not-an-sdk").toString(), false), null, 25);
+        assertNull(fallback.sdk());
+        assertEquals("Maven Central (" + MavenTornado.RELEASE + "-jdk22plus)", fallback.describe());
+    }
+
+    @Test
     public void theCauseOfAFailedBackendIsItsLastCausedBy() {
         // TornadoDeviceQuery with the CUDA backend on a machine without the NVIDIA driver
         String stderr = "Exception in thread \"main\" java.lang.ExceptionInInitializerError\n"

@@ -111,10 +111,14 @@ public class TornadoSdkTest {
     }
 
     @Test
-    public void anSdkWithoutTheApiJarIsBroken() throws IOException {
+    public void anSdkWithoutTheApiJarIsBrokenAndNotUsed() throws IOException {
         assertFalse(TornadoSdk.forHome(home.toString(), false).isBroken());
+        assertTrue(TornadoSdk.forHome(home.toString(), false).isUsed());
         assertFalse(TornadoSdk.forHome(null, false).isBroken());
-        assertTrue(TornadoSdk.forHome(temp.newFolder("not-an-sdk").toString(), false).isBroken());
+        assertFalse(TornadoSdk.forHome(null, false).isUsed());
+        TornadoSdk broken = TornadoSdk.forHome(temp.newFolder("not-an-sdk").toString(), false);
+        assertTrue(broken.isBroken());
+        assertFalse(broken.isUsed());
     }
 
     @Test

@@ -31,8 +31,8 @@ import java.util.concurrent.CompletableFuture;
 
 /**
  * Checks the TornadoVM configuration on project open: TornadoVM comes from Maven Central
- * unless {@code TORNADOVM_HOME} is set, so it warns only when that variable is set to
- * something that is not a TornadoVM SDK.
+ * unless {@code TORNADOVM_HOME} is set to an SDK, so it warns only when that variable is set
+ * to something that is not a TornadoVM SDK, and Maven Central is used instead.
  */
 public class TornadoSettingListener implements ProjectActivity {
 

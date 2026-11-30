@@ -50,7 +50,7 @@ public class TornadoSettingsComponent {
             formBuilder.addComponent(warningPanel);
         }
 
-        String tornado = sdk.isConfigured() ? MessageBundle.message("ui.settings.tornado.sdk", sdk.homeValue())
+        String tornado = sdk.isUsed() ? MessageBundle.message("ui.settings.tornado.sdk", sdk.homeValue())
                 : MessageBundle.message("ui.settings.tornado.maven", MavenTornado.RELEASE);
         JPanel dynamicInspectionPanel = FormBuilder.createFormBuilder().addLabeledComponent(new JBLabel(MessageBundle.message("ui.setting.label.size")), myMaxArraySize, 1)
                 .addLabeledComponent(new JBLabel(" "), new JLabel("<html><div style='width:400px; color:gray;'>" + MessageBundle.message("ui.settings.max.array.size", String.valueOf(TornadoSettingState.MAX_PARAMETER_SIZE - 1)) + "</div></html>"))

@@ -41,6 +41,7 @@ import uk.ac.manchester.beehive.tornado.plugins.dynamic.run.JavacRunner;
 import uk.ac.manchester.beehive.tornado.plugins.dynamic.run.TornadoRunner;
 import uk.ac.manchester.beehive.tornado.plugins.dynamic.run.TornadoToolchain;
 import uk.ac.manchester.beehive.tornado.plugins.sdk.TornadoJdkContract;
+import uk.ac.manchester.beehive.tornado.plugins.sdk.TornadoSdk;
 import uk.ac.manchester.beehive.tornado.plugins.settings.TornadoSettingState;
 import uk.ac.manchester.beehive.tornado.plugins.util.MessageBundle;
 import uk.ac.manchester.beehive.tornado.plugins.sync.TornadoTaskService.TaskEntry;
@@ -121,7 +122,7 @@ public final class DynamicInspectionPipeline {
 
         // TornadoVM from Maven Central, or the SDK of TORNADOVM_HOME; downloaded, if needed, in the background
         TornadoToolchain toolchain = TornadoToolchain.forProject(project, jdk.homePath(), jdk.feature());
-        reporter.tornadoSource(toolchain);
+        reporter.tornadoSource(toolchain, TornadoSdk.getInstance());
 
         // Make sure the configured test-data size will produce a meaningful run
         if (!validateParameterSize(reporter)) {

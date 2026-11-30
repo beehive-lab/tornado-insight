@@ -32,7 +32,7 @@ public class TornadoNotificationsTest extends BasePlatformTestCase {
         Notification notification = TornadoNotifications.sdkBroken("/opt/nothing", NotificationType.WARNING);
         assertEquals(NotificationType.WARNING, notification.getType());
         assertTrue(notification.getContent(), notification.getContent().contains("TORNADOVM_HOME is set to /opt/nothing"));
-        assertTrue(notification.getContent(), notification.getContent().contains("Maven Central"));
+        assertTrue(notification.getContent(), notification.getContent().contains("so TornadoVM comes from Maven Central instead"));
         // Links in notification content are not clickable; the page is opened from the action
         assertFalse(notification.getContent().contains("<a "));
         assertSize(1, notification.getActions());

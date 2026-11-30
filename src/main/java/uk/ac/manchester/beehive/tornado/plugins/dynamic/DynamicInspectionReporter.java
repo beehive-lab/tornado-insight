@@ -41,6 +41,7 @@ import uk.ac.manchester.beehive.tornado.plugins.dynamic.run.TornadoRunner;
 import uk.ac.manchester.beehive.tornado.plugins.dynamic.run.TornadoToolchain;
 import uk.ac.manchester.beehive.tornado.plugins.sdk.MavenTornado;
 import uk.ac.manchester.beehive.tornado.plugins.sdk.TornadoJdkContract;
+import uk.ac.manchester.beehive.tornado.plugins.sdk.TornadoSdk;
 import uk.ac.manchester.beehive.tornado.plugins.settings.TornadoSettingConfiguration;
 import uk.ac.manchester.beehive.tornado.plugins.util.MessageBundle;
 import uk.ac.manchester.beehive.tornado.plugins.util.MessageUtils;
@@ -93,7 +94,10 @@ final class DynamicInspectionReporter {
         notifyError(MessageBundle.message("dynamic.error.jdkTooOld.title"), MessageBundle.message("dynamic.error.jdkTooOld.content", current), true);
     }
 
-    void tornadoSource(@NotNull TornadoToolchain toolchain) {
+    void tornadoSource(@NotNull TornadoToolchain toolchain, @NotNull TornadoSdk sdk) {
+        if (toolchain.sdk() == null && sdk.isBroken()) {
+            console().showWarnMsg(title(), MessageBundle.message("dynamic.warn.sdkBroken", sdk.homeValue()));
+        }
         console().showInfoMsg(MessageBundle.message("dynamic.info.infoTitle"), toolchain.sdk() != null
                 ? MessageBundle.message("dynamic.info.sdkDetected", toolchain.describe())
                 : MessageBundle.message("dynamic.info.mavenCentral", MavenTornado.version(toolchain.jdkFeature())));

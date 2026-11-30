@@ -43,7 +43,8 @@ import java.util.Map;
 /**
  * The TornadoVM SDK that {@code TORNADOVM_HOME} points at, if it is set. It is optional:
  * without it, TornadoVM comes from Maven Central (see {@link MavenTornado}); with it, the
- * SDK is used instead, e.g. a local build of TornadoVM.
+ * SDK is used instead, e.g. a local build of TornadoVM, unless it is not an SDK (see
+ * {@link #isUsed()}), when Maven Central is used after all.
  * <p>
  * The environment variable is read once, when the service is created. A relative
  * value is resolved against the user's home directory. The service locates the
@@ -119,6 +120,15 @@ public final class TornadoSdk {
      */
     public boolean isBroken() {
         return homeValue != null && apiJar() == null;
+    }
+
+    /**
+     * Returns whether the plugin uses this SDK: {@code TORNADOVM_HOME} is set and is a
+     * TornadoVM SDK. Otherwise TornadoVM comes from Maven Central, also when the variable is
+     * set but {@linkplain #isBroken() broken}.
+     */
+    public boolean isUsed() {
+        return homeValue != null && apiJar() != null;
     }
 
     /**

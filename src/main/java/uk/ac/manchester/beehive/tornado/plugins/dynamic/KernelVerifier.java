@@ -285,14 +285,9 @@ public final class KernelVerifier {
     /**
      * Checks that the project JDK and TornadoVM can run kernels, as far as it can tell without
      * running anything: TornadoVM comes from Maven Central, unless {@code TORNADOVM_HOME} is set
-     * (see {@link TornadoToolchain#forProject}). Called on any thread.
+     * to an SDK (see {@link TornadoToolchain#forProject}). Called on any thread.
      */
     public static @NotNull EnvironmentCheck environment(@NotNull Project project) {
-        TornadoSdk sdk = TornadoSdk.getInstance();
-        if (sdk.isBroken()) {
-            return new EnvironmentCheck(null, "tornado-api.jar is missing from " + sdk.homeValue()
-                    + ", which TORNADOVM_HOME points at; unset TORNADOVM_HOME to use TornadoVM from Maven Central");
-        }
         Sdk projectSdk = ProjectRootManager.getInstance(project).getProjectSdk();
         JavaSdkVersion version = projectSdk == null ? null : JavaSdkVersion.fromVersionString(projectSdk.getVersionString());
         if (projectSdk == null || projectSdk.getHomePath() == null || version == null

@@ -127,14 +127,20 @@ public final class TornadoToolchain {
 
     /**
      * TornadoVM for {@code project}: the SDK that {@code TORNADOVM_HOME} points at, if it is
-     * set, otherwise the one on Maven Central.
+     * set to a TornadoVM SDK, otherwise the one on Maven Central (also when the variable points
+     * at something else, which is reported elsewhere: see {@link TornadoSdk#isBroken()}).
      *
      * @param jdkHome    the project JDK's home
      * @param jdkFeature the project JDK's feature version
      */
     public static @NotNull TornadoToolchain forProject(@NotNull Project project, @Nullable String jdkHome, int jdkFeature) {
-        TornadoSdk sdk = TornadoSdk.getInstance();
-        return sdk.isConfigured() ? forSdk(sdk, jdkHome, jdkFeature)
+        return forProject(project, TornadoSdk.getInstance(), jdkHome, jdkFeature);
+    }
+
+    /** {@link #forProject(Project, String, int)} with {@code sdk} as the SDK of {@code TORNADOVM_HOME}. */
+    static @NotNull TornadoToolchain forProject(@Nullable Project project, @NotNull TornadoSdk sdk, @Nullable String jdkHome,
+                                                int jdkFeature) {
+        return sdk.isUsed() ? forSdk(sdk, jdkHome, jdkFeature)
                 : new TornadoToolchain(null, project, jdkHome, jdkFeature, SystemInfo.isWindows, null);
     }
 

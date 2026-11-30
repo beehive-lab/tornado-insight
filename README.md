@@ -218,7 +218,8 @@ which one will. TornadoVM keeps its settings in `~/.tornadovm`.
 #### Use a TornadoVM SDK instead
 To use an installed TornadoVM SDK instead, such as a local build, an older release or one with the
 HIP backend, set the `TORNADOVM_HOME` environment variable to it; unset it to go back to Maven
-Central. You can install an SDK with [SDKMAN!](https://sdkman.io) (`sdk install tornadovm`) or from
+Central. If it points at something that is not a TornadoVM SDK, TornadoInsight warns and uses Maven
+Central instead. You can install an SDK with [SDKMAN!](https://sdkman.io) (`sdk install tornadovm`) or from
 [tornadovm.org/downloads](https://www.tornadovm.org/downloads). The variable must be visible to the IDE
 process. IDEs started from a launcher, the Dock or JetBrains Toolbox do not read shell files such as
 `~/.bashrc`, so set it as follows (`which tornado` shows where your SDK is):
