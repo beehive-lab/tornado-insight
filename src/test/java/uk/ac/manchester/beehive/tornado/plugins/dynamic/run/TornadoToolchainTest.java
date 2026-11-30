@@ -22,6 +22,7 @@ import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
+import uk.ac.manchester.beehive.tornado.plugins.sdk.MavenTornado;
 import uk.ac.manchester.beehive.tornado.plugins.sdk.TornadoSdk;
 
 import java.io.IOException;
@@ -109,8 +110,8 @@ public class TornadoToolchainTest {
         TornadoToolchain.JdkCheck check = jdk25.checkJdk(new ProgressIndicatorBase());
         assertEquals(TornadoToolchain.JdkFit.OK, check.fit());
         assertEquals("JDK 22 or newer", check.contract().requirement());
-        assertEquals("the 8.2.0-jdk22plus artifacts on Maven Central", check.contract().source());
-        assertEquals("Maven Central (8.2.0-jdk22plus)", jdk25.describe());
+        assertEquals("the " + MavenTornado.RELEASE + "-jdk22plus artifacts on Maven Central", check.contract().source());
+        assertEquals("Maven Central (" + MavenTornado.RELEASE + "-jdk22plus)", jdk25.describe());
         assertNull(jdk25.sdk());
         // Prepared already: nothing to download
         assertNull(jdk25.prepare(new ProgressIndicatorBase()));
@@ -120,7 +121,7 @@ public class TornadoToolchainTest {
         TornadoToolchain jdk21 = TornadoToolchain.forMaven(prepared, jdk("temurin-21", "JAVA_VERSION=\"21\"\n"), 21, false);
         assertEquals("JDK 21 exactly (this build has preview features enabled)",
                 jdk21.checkJdk(new ProgressIndicatorBase()).contract().requirement());
-        assertEquals("Maven Central (8.2.0-jdk21)", jdk21.describe());
+        assertEquals("Maven Central (" + MavenTornado.RELEASE + "-jdk21)", jdk21.describe());
     }
 
     @Test

@@ -32,9 +32,9 @@ public class MavenTornadoTest {
 
     @Test
     public void eachJdkGetsItsVariant() {
-        assertEquals("8.2.0-jdk21", MavenTornado.version(21));
-        assertEquals("8.2.0-jdk22plus", MavenTornado.version(22));
-        assertEquals("8.2.0-jdk22plus", MavenTornado.version(25));
+        assertEquals(MavenTornado.RELEASE + "-jdk21", MavenTornado.version(21));
+        assertEquals(MavenTornado.RELEASE + "-jdk22plus", MavenTornado.version(22));
+        assertEquals(MavenTornado.RELEASE + "-jdk22plus", MavenTornado.version(25));
     }
 
     @Test
