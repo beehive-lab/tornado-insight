@@ -103,8 +103,8 @@ shown disabled, as **Tornadify (needs tornado-api)**, and its description says w
 <dependency>
   <groupId>io.github.beehive-lab</groupId>
   <artifactId>tornado-api</artifactId>
-  <!-- JDK 21: 8.2.0-jdk21; JDK 22 and newer: 8.2.0-jdk22plus -->
-  <version>8.2.0-jdk22plus</version>
+  <!-- JDK 21: 8.3.0-jdk21; JDK 22 and newer: 8.3.0-jdk22plus -->
+  <version>8.3.0-jdk22plus</version>
 </dependency>
 ```
 
@@ -189,7 +189,7 @@ timings need the GPU to themselves: the others wait in the status bar.
 ### Requirements
 - IntelliJ IDEA 2023.1 or newer (or another JetBrains IDE with Java support)
 - No TornadoVM installation: dynamic inspection and running transformed kernels use
-  [TornadoVM](https://github.com/beehive-lab/TornadoVM) 8.2.0 from Maven Central, which TornadoInsight
+  [TornadoVM](https://github.com/beehive-lab/TornadoVM) 8.3.0 from Maven Central, which TornadoInsight
   downloads the first time it needs it (see [TornadoVM](#tornadovm))
 - A device TornadoVM can use: on macOS, OpenCL and Metal come with the system; on Linux and Windows,
   install the OpenCL or CUDA (NVIDIA) driver of your GPU. The Tile API needs an NVIDIA GPU (the CUDA
@@ -204,9 +204,9 @@ The plugin's page is [plugins.jetbrains.com/plugin/23309-tornadoinsight](https:/
 
 ### TornadoVM
 TornadoInsight needs no TornadoVM installation. The first time dynamic inspection or Tornadify runs a
-kernel, it downloads TornadoVM 8.2.0 from Maven Central (`io.github.beehive-lab:tornado-runtime`,
-`tornado-matrices` and the drivers), in the build for the project JDK: `8.2.0-jdk21` for JDK 21,
-`8.2.0-jdk22plus` for JDK 22 and newer. The drivers call OpenCL, CUDA and Metal through
+kernel, it downloads TornadoVM 8.3.0 from Maven Central (`io.github.beehive-lab:tornado-runtime`,
+`tornado-matrices` and the drivers), in the build for the project JDK: `8.3.0-jdk21` for JDK 21,
+`8.3.0-jdk22plus` for JDK 22 and newer. The drivers call OpenCL, CUDA and Metal through
 `java.lang.foreign`, so these jars are all of TornadoVM. They go to your local Maven repository
 (`~/.m2/repository`) and are reused from there; they are fetched from the repositories in
 *Settings | Build, Execution, Deployment | Remote Jar Repositories*, so a mirror set there is used too.
