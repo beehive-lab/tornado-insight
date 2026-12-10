@@ -97,15 +97,15 @@ window for the method at the caret. Choose the Loop Parallel API, the Kernel API
 editor and the problems go back to the model; optionally, each kernel is run with TornadoVM and compared with the
 method. A diff shows the result before it is applied, as one undoable step. It is off until you set up a model, because
 it sends your code to it. The module needs the TornadoVM API on its classpath: add the Maven dependency
-<code>io.github.beehive-lab:tornado-api</code>, version <code>8.2.0-jdk21</code> for JDK 21 or
-<code>8.2.0-jdk22plus</code> for JDK 22 and newer. Until then the menu item is shown disabled.
+<code>io.github.beehive-lab:tornado-api</code>, version <code>8.3.0-jdk21</code> for JDK 21 or
+<code>8.3.0-jdk22plus</code> for JDK 22 and newer. Until then the menu item is shown disabled.
 
 <h2>Getting started</h2>
 <h3>Requirements</h3>
 <ul>
     <li>IntelliJ IDEA 2023.1 or newer</li>
     <li>No TornadoVM installation: dynamic inspection and running transformed kernels use
-        <a href="https://github.com/beehive-lab/TornadoVM">TornadoVM</a> 8.2.0 from Maven Central, which TornadoInsight
+        <a href="https://github.com/beehive-lab/TornadoVM">TornadoVM</a> 8.3.0 from Maven Central, which TornadoInsight
         downloads the first time it needs it</li>
     <li>A device TornadoVM can use: on macOS, OpenCL and Metal come with the system; on Linux and Windows, the OpenCL
         or CUDA (NVIDIA) driver of your GPU</li>
@@ -117,8 +117,8 @@ it sends your code to it. The module needs the TornadoVM API on its classpath: a
 
 <h3>TornadoVM</h3>
 TornadoInsight needs no TornadoVM installation. The first time dynamic inspection or Tornadify runs a kernel, it downloads
-TornadoVM 8.2.0 from Maven Central, in the build for the project JDK (<code>8.2.0-jdk21</code> or
-<code>8.2.0-jdk22plus</code>), into your local Maven repository, from the repositories in
+TornadoVM 8.3.0 from Maven Central, in the build for the project JDK (<code>8.3.0-jdk21</code> or
+<code>8.3.0-jdk22plus</code>), into your local Maven repository, from the repositories in
 <i>Settings | Build, Execution, Deployment | Remote Jar Repositories</i>. It then finds out which backends start on your
 machine (OpenCL and Metal on macOS, CUDA and OpenCL on Linux and Windows) and runs the kernels with the project JDK.
 <br><br>

@@ -54,7 +54,7 @@ public final class MavenTornado {
 
     public static final String GROUP_ID = "io.github.beehive-lab";
     /** The TornadoVM release the plugin downloads. */
-    public static final String RELEASE = "8.2.0";
+    public static final String RELEASE = "8.3.0";
     /** The class that lists TornadoVM's devices, as {@code tornado --devices} does. */
     public static final String DEVICE_QUERY = "uk.ac.manchester.tornado.drivers.TornadoDeviceQuery";
 
