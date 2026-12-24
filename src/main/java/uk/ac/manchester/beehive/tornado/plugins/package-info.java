@@ -23,11 +23,11 @@
  * <li>Static Inspection Module (§3.1): {@code kernel} and {@code inspection};</li>
  * <li>Dynamic Inspection Module (§3.2): {@code dynamic}, with {@code dynamic.harness} and
  * {@code dynamic.run};</li>
- * <li>User Interface (§3.3): {@code ui.toolwindow}, {@code ui.console} and
- * {@code settings};</li>
+ * <li>User Interface (§3.3): {@code ui.toolwindow}, {@code ui.console},
+ * {@code ui.tcirviz} and {@code settings};</li>
  * <li>Communication and Data Synchronization (§3.4): {@code sync}.</li>
  * </ul>
- * Supporting packages: {@code sdk} (locating the TornadoVM SDK and its JDK contract),
+ * Supporting packages: {@code tcirviz} (the viewer of a kernel's compilation), {@code sdk} (locating the TornadoVM SDK and its JDK contract),
  * {@code actions} (the tool window toolbar actions), {@code templates} (live template contexts),
  * {@code error} (the error report submitter) and {@code util} (message bundle, console service,
  * notifications).

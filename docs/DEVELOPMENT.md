@@ -33,9 +33,10 @@ more detail.
 | `kernel` | §3.1 Static Inspection | What a kernel is and what it reaches (call graph, supported types); depends on no other plugin package |
 | `inspection` | §3.1 Static Inspection | One IntelliJ inspection per TornadoVM restriction, and `KernelValidator` |
 | `dynamic`, `dynamic.harness`, `dynamic.run` | §3.2 Dynamic Inspection | The pipeline: generate a test program, compile it, pack it, run it on TornadoVM, analyse the output |
-| `ui.toolwindow`, `ui.console`, `settings` | §3.3 User Interface | The TornadoVM tool window, the TornadoInsight Console, the settings page |
+| `ui.toolwindow`, `ui.console`, `ui.tcirviz`, `settings` | §3.3 User Interface | The TornadoVM tool window, the TornadoInsight Console, the TornadoVM Compiler tool window, the settings page |
 | `sync` | §3.4 Communication and Data Synchronization | The listeners and `TornadoTaskService`, which keeps the valid tasks of the current file |
-| `sdk`, `actions`, `templates`, `error`, `util` | | Where TornadoVM comes from (Maven Central, or the SDK of `TORNADOVM_HOME`), toolbar actions, live templates, error reporting, shared helpers |
+| `tcirviz` | | The compilation viewer: finds the tcirviz jar, runs it for a project and stops it |
+| `sdk`, `actions`, `templates`, `error`, `util` | | Where TornadoVM comes from (Maven Central, or the SDK of `TORNADOVM_HOME`), toolbar and editor menu actions, live templates, error reporting, shared helpers |
 
 Resources live in `src/main/resources/`: `META-INF/plugin.xml`, the message bundle
 (`messages/TornadoInsightBundle.properties`), the live templates (`liveTemplates/TornadoVM.xml`)
