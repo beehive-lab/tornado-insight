@@ -270,6 +270,30 @@ public final class TornadoToolchain {
         }
     }
 
+    /**
+     * TornadoVM's jars for a tool that needs no device, such as the TC compiler's: an SDK's, or those
+     * from Maven Central, downloaded if needed, without {@linkplain #prepare trying} their backends.
+     * Must not be called on the EDT.
+     *
+     * @throws IOException if TornadoVM could not be downloaded
+     * @throws com.intellij.openapi.progress.ProcessCanceledException if the user cancels
+     */
+    public @NotNull List<String> downloadedClasspath(@NotNull ProgressIndicator indicator) throws IOException {
+        if (sdk != null || prepared != null) {
+            return classpath();
+        }
+        String version = MavenTornado.version(jdkFeature);
+        String text = indicator.getText();
+        try {
+            indicator.setText(MessageBundle.message("tornado.progress.download", version));
+            return MavenTornado.jars(Objects.requireNonNull(project), version, MavenTornado.candidateBackends(SystemInfo.isMac), indicator);
+        } catch (IOException e) {
+            throw new IOException(MessageBundle.message("tornado.error.download", version, String.valueOf(e.getMessage())), e);
+        } finally {
+            indicator.setText(text);
+        }
+    }
+
     // Lists the devices of one backend; null if it has some, otherwise why not
     private @Nullable String tryBackend(List<String> jars, String backend, ProgressIndicator indicator) {
         Path workDir = null;
