@@ -29,6 +29,7 @@ import com.intellij.notification.NotificationAction;
 import com.intellij.notification.NotificationType;
 import com.intellij.openapi.Disposable;
 import com.intellij.openapi.application.ApplicationManager;
+import com.intellij.openapi.application.PathManager;
 import com.intellij.openapi.application.ReadAction;
 import com.intellij.openapi.components.Service;
 import com.intellij.openapi.diagnostic.Logger;
@@ -53,6 +54,7 @@ import org.jetbrains.annotations.Nullable;
 import uk.ac.manchester.beehive.tornado.plugins.dynamic.run.TornadoToolchain;
 import uk.ac.manchester.beehive.tornado.plugins.dynamic.run.TornadoToolchain.JdkCheck;
 import uk.ac.manchester.beehive.tornado.plugins.dynamic.run.TornadoToolchain.JdkFit;
+import uk.ac.manchester.beehive.tornado.plugins.sdk.MavenTornado;
 import uk.ac.manchester.beehive.tornado.plugins.sdk.TornadoSdk;
 import uk.ac.manchester.beehive.tornado.plugins.util.MessageBundle;
 import uk.ac.manchester.beehive.tornado.plugins.util.TornadoNotifications;
@@ -142,11 +144,11 @@ public final class TcirvizService implements Disposable {
     private void start(VirtualFile file, String text, String method, ProgressIndicator indicator)
             throws UnavailableException, IOException, ExecutionException {
         TornadoToolchain toolchain = toolchain();
-        Path jar = Tcirviz.findJar(toolchain.sdk() == null ? null : toolchain.sdk().home(), TornadoSdk.childEnvironment());
-        if (jar == null) {
-            throw new UnavailableException(MessageBundle.message("tcirviz.error.noJar"));
-        }
         checkTornado(toolchain, indicator);
+        Path jar = jar(toolchain.sdk());
+        if (jar == null) {
+            throw new UnavailableException(MessageBundle.message("tcirviz.error.noJar", toolchain.describe()));
+        }
         List<String> tornadoJars = toolchain.downloadedClasspath(indicator);
 
         List<List<String>> paths = ReadAction.compute(() -> projectPaths(file));
@@ -158,7 +160,7 @@ public final class TcirvizService implements Disposable {
             stop(); // before the new one starts, to free the port
             int port = PropertiesComponent.getInstance(project).getInt(PORT_PROPERTY, 0);
             run = new Run(Tcirviz.command(toolchain, tornadoJars, jar, source, port, paths.get(0), paths.get(1))
-                    .withWorkDirectory(workDir.toFile()).createProcess(), workDir, toolchain.describe());
+                    .withWorkDirectory(workDir.toFile()).createProcess(), workDir, toolchain.describe(), jar);
             String url = run.awaitUrl(indicator);
             run.page = new Page(url, method);
             PropertiesComponent.getInstance(project).setValue(PORT_PROPERTY, Tcirviz.port(url), 0);
@@ -191,6 +193,19 @@ public final class TcirvizService implements Disposable {
             throw new UnavailableException(MessageBundle.message("tcirviz.error.noJdk"));
         }
         return TornadoToolchain.forProject(project, jdk.getHomePath(), version.getMaxLanguageLevel().toJavaVersion().feature);
+    }
+
+    /** The user's tcirviz jar, or else the one the plugin ships for the TornadoVM in use. */
+    private static @Nullable Path jar(@Nullable TornadoSdk sdk) {
+        Path installed = Tcirviz.installedJar(sdk == null ? null : sdk.home(), TornadoSdk.childEnvironment());
+        if (installed != null) {
+            return installed;
+        }
+        String release = sdk == null ? MavenTornado.RELEASE : Tcirviz.release(sdk.apiJar());
+        // <plugin>/lib/TornadoInsight-<version>.jar; the build puts tcirviz's jars in <plugin>/tcirviz
+        String pluginJar = PathManager.getJarPathForClass(TcirvizService.class);
+        return release == null || pluginJar == null ? null
+                : Tcirviz.bundledJar(Path.of(pluginJar).resolveSibling(Path.of("..", "tcirviz")).normalize(), release);
     }
 
     private static void checkTornado(TornadoToolchain toolchain, ProgressIndicator indicator) throws UnavailableException {
@@ -291,6 +306,7 @@ public final class TcirvizService implements Disposable {
 
         private final OSProcessHandler handler;
         private final String tornado;
+        private final Path jar;
         private final CompletableFuture<String> url = new CompletableFuture<>();
         private final StringBuffer output = new StringBuffer();
         private final StringBuffer errors = new StringBuffer();
@@ -298,8 +314,9 @@ public final class TcirvizService implements Disposable {
         private volatile boolean stopped;
         private boolean mismatchReported;
 
-        Run(Process process, Path workDir, String tornado) {
+        Run(Process process, Path workDir, String tornado, Path jar) {
             this.tornado = tornado;
+            this.jar = jar;
             handler = new OSProcessHandler(process, "tcirviz");
             handler.addProcessListener(new ProcessAdapter() {
                 @Override
@@ -331,7 +348,7 @@ public final class TcirvizService implements Disposable {
             // It starts, and fails when it first compiles: the page would only show a failed request
             if (!mismatchReported && !stopped && Tcirviz.isVersionMismatch(text)) {
                 mismatchReported = true;
-                notifyProblem(MessageBundle.message("tcirviz.error.mismatch", tornado));
+                notifyProblem(MessageBundle.message("tcirviz.error.mismatch", jar, tornado));
             }
         }
 

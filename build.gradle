@@ -33,6 +33,18 @@ repositories {
   mavenCentral()
   // REQUIRED so 2.x can find the IDE + bundled modules
   intellijPlatform { defaultRepositories() }
+  // tcirviz's sources, which are not published: a commit's archive on GitHub
+  exclusiveContent {
+    forRepository {
+      ivy {
+        name = 'tcirvizSources'
+        url = 'https://github.com/'
+        patternLayout { artifact '[organisation]/[module]/archive/[revision].[ext]' }
+        metadataSources { artifact() }
+      }
+    }
+    filter { includeModule('mikepapadim', 'tornadovm-tcirviz') }
+  }
 }
 
 dependencies {
@@ -55,13 +67,66 @@ dependencies {
 
 // Java bytecode 17 (safe & works on JBR21)
 tasks.withType(JavaCompile).configureEach {
-  sourceCompatibility = '17'
-  targetCompatibility = '17'
+  def level = name.startsWith('compileTcirviz') ? '21' : '17'
+  sourceCompatibility = level
+  targetCompatibility = level
 }
 
 // plugin.xml compatibility
 tasks.named('patchPluginXml') {
   it.sinceBuild.set('231')
+}
+
+// The tcirviz jars the plugin ships, outside its classpath, in <plugin>/tcirviz. tcirviz uses TC's
+// internals, so each jar works with some TornadoVM releases only; it is named after the first one it
+// is for, and is used up to the next jar's (see Tcirviz.bundledJar). Built with JDK 21 for the
+// -jdk21 artifacts, a jar works on newer JDKs too.
+def tcirvizBuilds = [
+    // from release: [the tcirviz commit, the release it is compiled against]
+    '8.1.0': ['a6f0e00ccd3ed4217a7124451e0cb88298b18f2f', '8.2.0'],
+    '8.3.1': ['dcd633e2a15a7137c42849da6b5618b886c77043', '8.3.1'],
+]
+def tcirvizJars = tcirvizBuilds.collect { firstRelease, build ->
+  def (commit, release) = build
+  def id = firstRelease.replace('.', '_')
+  def sources = configurations.detachedConfiguration(dependencies.create("mikepapadim:tornadovm-tcirviz:${commit}@zip"))
+  def tornado = configurations.detachedConfiguration(
+      ['tornado-runtime', 'tornado-matrices', 'tornado-drivers-common', 'tc-runtime'].collect {
+        dependencies.create("io.github.beehive-lab:${it}:${release}-jdk21")
+      } as Dependency[])
+  def unpack = tasks.register("unpackTcirviz${id}", Sync) {
+    from { zipTree(sources.singleFile) }
+    into layout.buildDirectory.dir("tcirviz/${firstRelease}/src")
+    eachFile { path = path.substring(path.indexOf('/') + 1) } // without the archive's top folder
+    includeEmptyDirs = false
+  }
+  def compile = tasks.register("compileTcirviz${id}", JavaCompile) {
+    source = unpack.map { fileTree(it.destinationDir).matching { include 'src/main/java/**/*.java' } }
+    // JDK 21 exactly: the -jdk21 artifacts use its preview features
+    javaCompiler = javaToolchains.compilerFor { languageVersion = JavaLanguageVersion.of(21) }
+    classpath = tornado
+    destinationDirectory = layout.buildDirectory.dir("tcirviz/${firstRelease}/classes")
+    options.compilerArgs.addAll(['--enable-preview', '-proc:none', '-Xlint:none'])
+  }
+  tasks.register("tcirvizJar${id}", Jar) {
+    from compile
+    from(unpack.map { new File(it.destinationDir, 'src/main/resources') })
+    from(unpack.map { it.destinationDir }) {
+      include 'LICENSE', 'NOTICE'
+      into 'META-INF'
+    }
+    archiveFileName = "tcirviz-${firstRelease}.jar"
+    destinationDirectory = layout.buildDirectory.dir('tcirviz/jars')
+    manifest {
+      attributes 'Main-Class': 'io.github.mikepapadim.tcirviz.TcIrViz', 'Implementation-Title': 'tcirviz',
+          'Implementation-Version': commit.substring(0, 7)
+    }
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+  }
+}
+tasks.withType(org.jetbrains.intellij.platform.gradle.tasks.PrepareSandboxTask).configureEach {
+  from(tcirvizJars) { into 'TornadoInsight/tcirviz' }
 }
 
 // ./gradlew verifyPlugin checks the plugin against the IDEs JetBrains recommends

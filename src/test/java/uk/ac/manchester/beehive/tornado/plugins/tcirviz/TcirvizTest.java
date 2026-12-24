@@ -22,6 +22,7 @@ import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 import uk.ac.manchester.beehive.tornado.plugins.dynamic.run.TornadoToolchain;
+import uk.ac.manchester.beehive.tornado.plugins.sdk.MavenTornado;
 import uk.ac.manchester.beehive.tornado.plugins.sdk.TornadoSdk;
 
 import java.io.File;
@@ -30,6 +31,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import java.util.jar.JarFile;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -55,20 +57,56 @@ public class TcirvizTest {
         Path sdk = temp.getRoot().toPath().resolve("sdk");
         Path checkout = temp.getRoot().toPath().resolve("checkout");
         Map<String, String> home = Map.of("TCIRVIZ_HOME", checkout.toString());
-        assertNull(Tcirviz.findJar(sdk, home));
-        assertNull(Tcirviz.findJar(null, Map.of("TCIRVIZ_JAR", "", "TCIRVIZ_HOME", "")));
+        assertNull(Tcirviz.installedJar(sdk, home));
+        assertNull(Tcirviz.installedJar(null, Map.of("TCIRVIZ_JAR", "", "TCIRVIZ_HOME", "")));
 
         Path built = jar("checkout/build/tcirviz.jar");
-        assertEquals(built, Tcirviz.findJar(sdk, home));
-        assertEquals("without an SDK", built, Tcirviz.findJar(null, home));
+        assertEquals(built, Tcirviz.installedJar(sdk, home));
+        assertEquals("without an SDK", built, Tcirviz.installedJar(null, home));
 
         Path installed = jar("sdk/share/java/tcirviz/tcirviz.jar");
-        assertEquals(installed, Tcirviz.findJar(sdk, home));
+        assertEquals(installed, Tcirviz.installedJar(sdk, home));
         assertEquals("a missing TCIRVIZ_JAR is skipped", installed,
-                Tcirviz.findJar(sdk, Map.of("TCIRVIZ_JAR", temp.getRoot() + "/none.jar")));
+                Tcirviz.installedJar(sdk, Map.of("TCIRVIZ_JAR", temp.getRoot() + "/none.jar")));
 
         Path named = jar("mine.jar");
-        assertEquals(named, Tcirviz.findJar(sdk, Map.of("TCIRVIZ_JAR", named.toString(), "TCIRVIZ_HOME", checkout.toString())));
+        assertEquals(named, Tcirviz.installedJar(sdk, Map.of("TCIRVIZ_JAR", named.toString(), "TCIRVIZ_HOME", checkout.toString())));
+    }
+
+    @Test
+    public void bundledJarIsTheOneForTheRelease() throws IOException {
+        Path directory = temp.getRoot().toPath().resolve("tcirviz");
+        assertNull("no directory", Tcirviz.bundledJar(directory, "8.3.1"));
+        Path first = jar("tcirviz/tcirviz-8.1.0.jar");
+        Path second = jar("tcirviz/tcirviz-8.3.1.jar");
+        jar("tcirviz/readme.txt");
+
+        assertNull("older than every jar", Tcirviz.bundledJar(directory, "8.0.0"));
+        assertEquals(first, Tcirviz.bundledJar(directory, "8.1.0"));
+        assertEquals(first, Tcirviz.bundledJar(directory, "8.3.0"));
+        assertEquals(second, Tcirviz.bundledJar(directory, "8.3.1"));
+        assertEquals("numbers, not text", second, Tcirviz.bundledJar(directory, "8.10.0"));
+    }
+
+    @Test
+    public void releaseOfAnSdk() {
+        assertEquals("8.3.1", Tcirviz.release("/sdk-7.0.0/share/java/tornado/tornado-api-8.3.1.jar"));
+        assertEquals("8.3.2", Tcirviz.release("tornado-api-8.3.2-jdk22plus-dev.jar"));
+        assertNull(Tcirviz.release("tornado-api.jar"));
+        assertNull(Tcirviz.release(null));
+    }
+
+    /** What the build puts in the plugin: a jar for the TornadoVM the plugin downloads, with tcirviz's license. */
+    @Test
+    public void thePluginShipsAJarForTheTornadoVmItDownloads() throws IOException {
+        Path jar = Tcirviz.bundledJar(Path.of("build", "tcirviz", "jars"), MavenTornado.RELEASE);
+        assertTrue("no tcirviz jar for " + MavenTornado.RELEASE, jar != null);
+        try (JarFile contents = new JarFile(jar.toFile())) {
+            for (String entry : List.of("io/github/mikepapadim/tcirviz/TcIrViz.class", "tcirviz/web/index.html",
+                    "META-INF/LICENSE", "META-INF/NOTICE")) {
+                assertTrue(entry, contents.getEntry(entry) != null);
+            }
+        }
     }
 
     @Test

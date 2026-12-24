@@ -24,12 +24,14 @@ import com.intellij.psi.PsiJavaFile;
 import com.intellij.psi.PsiMethod;
 import com.intellij.psi.PsiModifier;
 import com.intellij.psi.PsiTypes;
+import com.intellij.util.text.VersionComparatorUtil;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import uk.ac.manchester.beehive.tornado.plugins.dynamic.run.TornadoToolchain;
 import uk.ac.manchester.beehive.tornado.plugins.sdk.TornadoSdk;
 
 import java.io.File;
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -37,6 +39,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 /**
  * The tcirviz tool: where its jar is, which kernels it shows, and how it is run.
@@ -58,6 +61,8 @@ public final class Tcirviz {
     private static final String MAIN_CLASS = "io.github.mikepapadim.tcirviz.TcIrViz";
     // "tcirviz: TC IR visualiser at http://127.0.0.1:7878/  (Ctrl+C to stop)"
     private static final Pattern URL = Pattern.compile("http://127\\.0\\.0\\.1:(\\d+)/");
+    private static final Pattern RELEASE = Pattern.compile("\\d+\\.\\d+\\.\\d+");
+    private static final Pattern BUNDLED_JAR = Pattern.compile("tcirviz-(\\d+\\.\\d+\\.\\d+)\\.jar");
     // tcirviz calls TC's internals, so with another TornadoVM than it was built for it fails to link
     private static final Pattern LINKAGE_ERROR = Pattern.compile("\\bjava\\.lang\\.(?:NoSuchMethodError|NoSuchFieldError"
             + "|NoClassDefFoundError|AbstractMethodError|IncompatibleClassChangeError|IllegalAccessError"
@@ -67,13 +72,13 @@ public final class Tcirviz {
     }
 
     /**
-     * Finds the jar where {@code tornado --tcirviz} does: {@code TCIRVIZ_JAR}, the SDK's
-     * {@code share/java/tcirviz}, then {@code TCIRVIZ_HOME/build}.
+     * Finds the user's own jar, which is used instead of the plugin's, where {@code tornado --tcirviz}
+     * does: {@code TCIRVIZ_JAR}, the SDK's {@code share/java/tcirviz}, then {@code TCIRVIZ_HOME/build}.
      *
      * @param sdkHome     the TornadoVM SDK, or {@code null} for TornadoVM from Maven Central
      * @param environment the environment variables
      */
-    public static @Nullable Path findJar(@Nullable Path sdkHome, @NotNull Map<String, String> environment) {
+    public static @Nullable Path installedJar(@Nullable Path sdkHome, @NotNull Map<String, String> environment) {
         List<Path> candidates = new ArrayList<>();
         String jar = environment.get(JAR_VARIABLE);
         if (jar != null && !jar.isBlank()) {
@@ -87,6 +92,41 @@ public final class Tcirviz {
             candidates.add(Path.of(home, "build", JAR));
         }
         return candidates.stream().filter(Files::isRegularFile).findFirst().orElse(null);
+    }
+
+    /**
+     * The jar in {@code directory}, where the plugin ships them, for the TornadoVM release
+     * {@code version}. Each is named after the first release it is for, e.g. {@code tcirviz-8.3.1.jar}, and
+     * is used up to the next one's: tcirviz follows TC's internals, which change between releases.
+     *
+     * @return {@code null} if the release is older than every jar's
+     */
+    static @Nullable Path bundledJar(@NotNull Path directory, @NotNull String version) {
+        Matcher release = RELEASE.matcher(version);
+        if (!release.find()) {
+            return null;
+        }
+        Path best = null;
+        String bestFrom = null;
+        try (Stream<Path> files = Files.list(directory)) {
+            for (Path file : files.toList()) {
+                Matcher from = BUNDLED_JAR.matcher(file.getFileName().toString());
+                if (from.matches() && VersionComparatorUtil.compare(from.group(1), release.group()) <= 0
+                        && (bestFrom == null || VersionComparatorUtil.compare(from.group(1), bestFrom) > 0)) {
+                    best = file;
+                    bestFrom = from.group(1);
+                }
+            }
+        } catch (IOException e) {
+            return null;
+        }
+        return best;
+    }
+
+    /** The release in the name of an SDK's {@code tornado-api} jar, e.g. {@code 8.3.2} for a development build of it. */
+    static @Nullable String release(@Nullable String apiJar) {
+        Matcher release = apiJar == null ? null : RELEASE.matcher(Path.of(apiJar).getFileName().toString());
+        return release != null && release.find() ? release.group() : null;
     }
 
     /**

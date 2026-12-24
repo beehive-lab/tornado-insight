@@ -71,13 +71,11 @@ bytecode, the TC IR after every pass, the structured IR and the generated CUDA, 
 - The buttons beside the page open it in your browser and stop tcirviz. It also stops when the project closes. In
   an IDE without an embedded browser, the page opens in your browser.
 
-It uses the same TornadoVM and project JDK as dynamic inspection (see [TornadoVM](#tornadovm)); an SDK must have the TC compiler
-(TornadoVM 8.0.0 or newer). tcirviz itself is not part of the plugin or of TornadoVM: build its jar as its
-[README](https://github.com/mikepapadim/tornadovm-tcirviz#install) describes. TornadoInsight looks for it where
-`tornado --tcirviz` does: the file `TCIRVIZ_JAR` names, `share/java/tcirviz/tcirviz.jar` in the SDK (where
-tcirviz's `./install.sh` puts it), then `build/tcirviz.jar` in `TCIRVIZ_HOME`. Without an SDK, set `TCIRVIZ_JAR`; the IDE must see the
-variable, as for [`TORNADOVM_HOME`](#use-a-tornadovm-sdk-instead). A tcirviz jar works only with the TornadoVM versions its
-source supports, so build it for the version you use; TornadoInsight says so when they do not match.
+It uses the same TornadoVM and project JDK as dynamic inspection (see [TornadoVM](#tornadovm)); an SDK must be TornadoVM
+8.1.0 or newer. TornadoInsight ships tcirviz (Apache License 2.0, by Michalis Papadimitriou). To use your own build of it, put it
+where `tornado --tcirviz` looks: the file `TCIRVIZ_JAR` names, `share/java/tcirviz/tcirviz.jar` in the SDK (where tcirviz's
+`./install.sh` puts it), or `build/tcirviz.jar` in `TCIRVIZ_HOME`. A tcirviz build works only with some TornadoVM versions;
+TornadoInsight says so when they do not match.
 
 ### Live templates
 TornadoInsight ships live templates that write the TornadoVM boilerplate for you. Type an

@@ -73,8 +73,9 @@ generated for it (e.g. OpenCL C or CUDA), or the error it hit.
 <h2>Compilation stages</h2>
 Right-click inside a kernel and choose <b>Show Compilation Stages</b> to see how TornadoVM compiles it, in the
 <i>TornadoVM Compiler</i> tool window: the bytecode, the compiler's IR after every pass, and the generated CUDA, OpenCL
-or Metal code. No GPU is needed. It uses <a href="https://github.com/mikepapadim/tornadovm-tcirviz">tcirviz</a>, which is
-installed separately, and TornadoVM 8.0.0 or newer.
+or Metal code. No GPU is needed. It is shown by
+<a href="https://github.com/mikepapadim/tornadovm-tcirviz">tcirviz</a>, which TornadoInsight includes, and needs
+TornadoVM 8.1.0 or newer.
 
 <h2>Live templates</h2>
 Type an abbreviation in a Java editor and press <b>Tab</b>:

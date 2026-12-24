@@ -35,7 +35,7 @@ more detail.
 | `dynamic`, `dynamic.harness`, `dynamic.run` | §3.2 Dynamic Inspection | The pipeline: generate a test program, compile it, pack it, run it on TornadoVM, analyse the output |
 | `ui.toolwindow`, `ui.console`, `ui.tcirviz`, `settings` | §3.3 User Interface | The TornadoVM tool window, the TornadoInsight Console, the TornadoVM Compiler tool window, the settings page |
 | `sync` | §3.4 Communication and Data Synchronization | The listeners and `TornadoTaskService`, which keeps the valid tasks of the current file |
-| `tcirviz` | | The compilation viewer: finds the tcirviz jar, runs it for a project and stops it |
+| `tcirviz` | | The compilation viewer: chooses the tcirviz jar, runs it for a project and stops it |
 | `sdk`, `actions`, `templates`, `error`, `util` | | Where TornadoVM comes from (Maven Central, or the SDK of `TORNADOVM_HOME`), toolbar and editor menu actions, live templates, error reporting, shared helpers |
 
 Resources live in `src/main/resources/`: `META-INF/plugin.xml`, the message bundle
@@ -61,6 +61,17 @@ structure of the code:
 
 CI (`.github/workflows/build.yml`) runs `./gradlew test buildPlugin` and `./gradlew verifyPlugin`
 on every push and pull request.
+
+## The tcirviz jars
+
+The plugin ships [tcirviz](https://github.com/mikepapadim/tornadovm-tcirviz) for *Show Compilation Stages*. It is not
+published, so the build downloads its sources from GitHub, at the commits in `tcirvizBuilds` in `build.gradle`,
+compiles them against TornadoVM from Maven Central, and puts the jars in the plugin's `tcirviz` folder.
+
+tcirviz uses the internals of TornadoVM's TC compiler, so a commit works with some releases only. Each jar is named
+after the first TornadoVM release it is for, and is used up to the next jar's. When `MavenTornado.RELEASE` is bumped, check
+*Show Compilation Stages* with the new release (`./gradlew runIde`): if it reports a mismatch, add an entry to
+`tcirvizBuilds` with a tcirviz commit that supports the release.
 
 ## Debug dump
 
